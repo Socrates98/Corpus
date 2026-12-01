@@ -43,14 +43,17 @@
 /* ══ RESET ══ */
 [hidden]{display:none!important;}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-html,body{height:100%;overflow-x:hidden;-webkit-tap-highlight-color:transparent;}
+html{height:100%;overflow:hidden;}
 body{
+  position:fixed;inset:0;overflow:hidden;
   font-family:var(--fb);font-size:16px;background:var(--bg);color:var(--t);
   padding-left:max(0px,env(safe-area-inset-left,0px));
   padding-right:max(0px,env(safe-area-inset-right,0px));
+  -webkit-tap-highlight-color:transparent;
   transition:background .2s,color .2s;
 }
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--bg);}
+body::after{content:"";position:fixed;inset:auto 0 0;height:env(safe-area-inset-bottom,0px);z-index:60;background:var(--s1);}
 
 /* ══ WELCOME ══ */
 #ws,#auth-s{
