@@ -82,9 +82,6 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .nb svg{transition:transform .18s;}
 .nb.on{color:var(--at);}
 .nb.on .nb-ico,.nb.on svg{transform:scale(1.1);}
-.nb[data-tab="session"]{flex:none;width:72px;border-radius:14px;background:rgba(201,247,49,.07);margin:5px 2px;padding:5px 0;}
-.nb[data-tab="session"] .nb-ico{font-size:26px;}
-.nb[data-tab="session"].on{background:rgba(201,247,49,.14);}
 #nav-pill{position:absolute;top:0;left:0;width:28px;height:2.5px;border-radius:2px;background:var(--a);pointer-events:none;transition:transform .28s cubic-bezier(.4,0,.2,1);}
 
 /* ══ FORMS ══ */
@@ -169,8 +166,6 @@ input[type="number"]{-moz-appearance:textfield;}
 input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) invert(1);opacity:.5;cursor:pointer;}
 :root[data-theme="light"] input[type="date"]::-webkit-calendar-picker-indicator{filter:none;opacity:.6;}
 :root[data-theme="light"] .nb{color:rgba(0,0,0,.35);}
-:root[data-theme="light"] .nb[data-tab="session"]{background:rgba(90,120,0,.07);}
-:root[data-theme="light"] .nb[data-tab="session"].on{background:rgba(90,120,0,.13);}
 .set-acts{display:flex;gap:5px;align-items:center;}
 .sex-add{padding:12px 16px;display:flex;gap:10px;align-items:stretch;border-top:1px solid var(--b);}
 
@@ -434,7 +429,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
           <button class="seg-b" data-seg="rt-panel">Rutinas</button>
         </div>
         <div id="ex-panel">
-          <div class="sh"><div style="display:flex;align-items:center;gap:5px;"><span class="sh-title">Ejercicios</span><button class="ico-btn" id="btn-ex-search" style="font-size:1rem;color:var(--t2);" title="Buscar">🔍</button></div><button class="btn btn-p btn-sm" id="btn-new-ex">+ Nuevo</button></div>
+          <div class="sh"><div style="display:flex;align-items:center;gap:5px;"><span class="sh-title">Ejercicios</span><button class="ico-btn" id="btn-ex-search" style="font-size:1rem;color:var(--t2);border-radius:var(--r8);" title="Buscar">🔍</button></div><button class="btn btn-p btn-sm" id="btn-new-ex">+ Nuevo</button></div>
           <div id="ex-search-wrap" hidden style="margin-bottom:10px;"><input id="ex-q" type="text" placeholder="Buscar ejercicio..." autocomplete="off" style="width:100%;background:var(--s2);border:1px solid var(--b);border-radius:var(--r8);padding:9px 12px;color:var(--t);font-size:.95rem;font-family:var(--fb);outline:none;"></div>
           <div id="ex-filter"></div>
           <div id="ex-list"></div>
@@ -855,15 +850,15 @@ function closeModal(){clearTimeout(_swipeTimer);const box=document.getElementByI
 document.getElementById('mo').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
 // Swipe-down to dismiss
 (function(){const box=document.getElementById('m-inner');let sy=0,cy=0,act=false;
-box.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const ty=e.touches[0].clientY;if(box.scrollTop===0||ty-box.getBoundingClientRect().top<44){sy=ty;cy=ty;act=true;box.style.transition='none';}},{passive:true});
-box.addEventListener('touchmove',e=>{if(!act)return;cy=e.touches[0].clientY;const dy=Math.max(0,cy-sy);if(dy>0)box.style.transform=`translateY(${dy}px)`;},{passive:true});
+box.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const ty=e.touches[0].clientY;if(box.scrollTop===0){sy=ty;cy=ty;act=true;box.style.transition='none';}},{passive:true});
+box.addEventListener('touchmove',e=>{if(!act)return;if(box.scrollTop>0){act=false;box.style.transform='';return;}cy=e.touches[0].clientY;const dy=Math.max(0,cy-sy);if(dy>0)box.style.transform=`translateY(${dy}px)`;},{passive:true});
 const endSwipe=()=>{if(!act)return;act=false;if(cy-sy>90){box.style.transition='transform .25s cubic-bezier(.32,.72,0,1)';box.style.transform='translateY(110%)';_swipeTimer=setTimeout(()=>closeModal(),230);}else{box.style.transition='transform .2s cubic-bezier(.32,.72,0,1)';box.style.transform='';box.addEventListener('transitionend',()=>{box.style.transition='';},{once:true});}};
 box.addEventListener('touchend',endSwipe);
 box.addEventListener('touchcancel',()=>{act=false;box.style.transform='';box.style.transition='';});
 })();
 
 /* ═══ 7. NAV ═══ */
-let curTab='session',exFilter='all',exSearch='',exSeg='ex-panel',progSeg='by-ex',progExId=null;
+let curTab='session',exFilter='all',exSearch='',exSeg='ex-panel',progSeg='by-ex',progExId=null,sessSort=null;
 function movePill(tab){
   const btn=document.querySelector(`.nb[data-tab="${tab}"]`);
   const pill=document.getElementById('nav-pill');
@@ -1221,7 +1216,7 @@ function renderSession(){
   footer.hidden=false;
   requestAnimationFrame(()=>{if(footer&&container)container.style.paddingBottom=(footer.offsetHeight+8)+'px';});
   const showRIR=getShowRIR();
-  const notesStyle='flex:1;font-size:1rem;padding:8px 10px;background:var(--s3);border-radius:var(--r8);border:1px solid transparent;color:var(--t);outline:none;touch-action:manipulation;';
+  const notesStyle='flex:1;font-size:.88rem;font-family:var(--fb);padding:8px 10px;background:var(--s3);border-radius:var(--r8);border:1px solid transparent;color:var(--t);outline:none;touch-action:manipulation;';
   container.innerHTML=activeSession.exercises.map((se,xi)=>{
     const ex=getExById(se.exerciseId)||{name:se.exerciseName,group:'?',material:'',videoUrl:''};
     const isCardio=ex.group==='Cardio';
@@ -1243,7 +1238,7 @@ function renderSession(){
   container.querySelectorAll('.step-btn').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();const xi=+btn.dataset.xi,si=+btn.dataset.si,f=btn.dataset.f,delta=+btn.dataset.delta;const cur=f==='rir'?(activeSession.exercises[xi].sets[si].rir??0):(activeSession.exercises[xi].sets[si][f]||0);let v=Math.max(0,cur+delta);if(f==='rir')v=Math.min(10,v);else v=Math.min(999,v);if(f==='rir')activeSession.exercises[xi].sets[si].rir=v;else activeSession.exercises[xi].sets[si][f]=v;const inp=btn.closest('div').querySelector('input');if(inp)inp.value=v;if(getVibrate())navigator.vibrate?.(6);checkRP(xi,si);flashRow(xi,si);}));
   container.querySelectorAll('[data-aset]').forEach(btn=>btn.addEventListener('click',e=>{const xi=+e.target.dataset.aset;activeSession.exercises[xi].sets.push({weight:0,reps:0,rir:null,notes:''});renderSession();}));
   container.querySelectorAll('[data-rpt]').forEach(btn=>btn.addEventListener('click',e=>{const[xi,si]=e.target.dataset.rpt.split('-').map(Number);activeSession.exercises[xi].sets.push({...activeSession.exercises[xi].sets[si]});renderSession();}));
-  container.querySelectorAll('[data-dset]').forEach(btn=>btn.addEventListener('click',e=>{const[xi,si]=e.target.dataset.dset.split('-').map(Number);activeSession.exercises[xi].sets.splice(si,1);if(!activeSession.exercises[xi].sets.length)activeSession.exercises[xi].sets.push({weight:0,reps:0,notes:''});renderSession();}));
+  container.querySelectorAll('[data-dset]').forEach(btn=>btn.addEventListener('click',e=>{const[xi,si]=e.target.dataset.dset.split('-').map(Number);const ex=activeSession.exercises[xi];if(ex.sets.length===1){confirmAction(`¿Borrar "${ex.exerciseName}"? Es la única serie, se eliminará el ejercicio.`,()=>{activeSession.exercises.splice(xi,1);renderSession();});return;}ex.sets.splice(si,1);renderSession();}));
   container.querySelectorAll('[data-dex]').forEach(btn=>btn.addEventListener('click',e=>{activeSession.exercises.splice(+e.target.dataset.dex,1);renderSession();}));
   container.querySelectorAll('[data-nw]').forEach(btn=>btn.addEventListener('click',e=>{const xi=+e.target.dataset.nw;activeSession.exercises[xi].noWeight=!activeSession.exercises[xi].noWeight;if(activeSession.exercises[xi].noWeight)activeSession.exercises[xi].sets.forEach(s=>s.weight=0);renderSession();}));
   container.querySelectorAll('[data-info-pc]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -1261,7 +1256,8 @@ function renderSession(){
   container.querySelectorAll('[data-sub]').forEach(btn=>btn.addEventListener('click',e=>showSubModal(+e.target.dataset.sub)));
   container.querySelectorAll('[id^="snotes-"]').forEach(inp=>inp.addEventListener('input',e=>{activeSession.exercises[+e.target.id.replace('snotes-','')].notes=e.target.value;}));
   if(typeof Sortable!=='undefined'){
-    Sortable.create(container,{handle:'.drag-handle',animation:180,ghostClass:'sortable-ghost',delay:120,delayOnTouchOnly:true,
+    if(sessSort){try{sessSort.destroy();}catch(e){}}
+    sessSort=Sortable.create(container,{handle:'.drag-handle',animation:180,ghostClass:'sortable-ghost',delay:150,delayOnTouchOnly:true,touchStartThreshold:3,
       onEnd:evt=>{if(evt.oldIndex===evt.newIndex)return;const m=activeSession.exercises.splice(evt.oldIndex,1)[0];activeSession.exercises.splice(evt.newIndex,0,m);renderSession();}
     });
   }
@@ -1480,15 +1476,21 @@ function setProgEx(exId){
   updateExCharts(ex.id);updateVolChart(ex.id);
 }
 function showProgExPicker(){
-  const exercises=getEx()||DEFAULT_EX;let filtered=exercises;
-  const listHTML=()=>filtered.map(e=>`<div class="ex-pick" data-pex="${e.id}" style="padding:12px 4px;border-bottom:1px solid var(--b);cursor:pointer;"><div style="font-weight:600;font-size:.9rem;">${esc(e.name)}</div><div class="tsm tmut">${esc(e.group)}</div></div>`).join('');
+  const exercises=getEx()||DEFAULT_EX;
+  const groups=[...new Set(exercises.map(e=>e.group))];
+  let filtered=exercises;
+  const rowHTML=arr=>arr.map(e=>`<div style="display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--b);cursor:pointer;" data-pex="${e.id}"><div style="flex:1;"><div style="font-weight:600;font-size:.9rem;">${esc(e.name)}</div><div class="tsm tmut">${esc(e.group)} · ${esc(e.material)}</div></div><span style="color:var(--t3);font-size:.8rem;">→</span></div>`).join('');
   openModal(`<div class="mh"><span class="mt">Seleccionar ejercicio</span><button class="ico-btn" id="mc-x">✕</button></div>
-    <input type="text" id="pex-q" placeholder="Buscar..." autocomplete="off" style="width:100%;background:var(--s2);border:1px solid var(--b);border-radius:var(--r8);padding:9px 12px;color:var(--t);font-size:.95rem;font-family:var(--fb);outline:none;margin-bottom:8px;">
-    <div id="pex-list" style="max-height:55vh;overflow-y:auto;">${listHTML()}</div>`);
+    <input id="pex-q" type="text" placeholder="🔍 Buscar..." autocomplete="off" style="width:100%;margin-bottom:10px;background:var(--s3);border:1px solid var(--b);border-radius:var(--r8);padding:9px 12px;color:var(--t);font-size:.95rem;font-family:var(--fb);outline:none;">
+    <div class="fg mb12"><label class="fl">Filtrar grupo</label><select id="pex-grp"><option value="">Todos</option>${groups.map(g=>`<option value="${g}">${g}</option>`).join('')}</select></div>
+    <div id="pex-list">${rowHTML(exercises)}</div>`);
   document.getElementById('mc-x').onclick=closeModal;
+  const attachClicks=()=>document.getElementById('pex-list').querySelectorAll('[data-pex]').forEach(el=>el.addEventListener('click',()=>{setProgEx(el.dataset.pex);closeModal();}));
+  const filterList=()=>{const q=document.getElementById('pex-q').value.trim().toLowerCase();const grp=document.getElementById('pex-grp').value;filtered=exercises.filter(e=>{const mq=!q||e.name.toLowerCase().includes(q)||e.group.toLowerCase().includes(q);const mg=!grp||e.group===grp;return mq&&mg;});document.getElementById('pex-list').innerHTML=rowHTML(filtered);attachClicks();};
+  document.getElementById('pex-grp').onchange=filterList;
+  document.getElementById('pex-q').addEventListener('input',filterList);
   setTimeout(()=>document.getElementById('pex-q')?.focus(),80);
-  document.getElementById('pex-q').addEventListener('input',e=>{const q=e.target.value.toLowerCase();filtered=exercises.filter(ex=>ex.name.toLowerCase().includes(q)||ex.group.toLowerCase().includes(q));document.getElementById('pex-list').innerHTML=listHTML();document.getElementById('pex-list').querySelectorAll('[data-pex]').forEach(el=>el.addEventListener('click',()=>{setProgEx(el.dataset.pex);closeModal();}));});
-  document.getElementById('pex-list').querySelectorAll('[data-pex]').forEach(el=>el.addEventListener('click',()=>{setProgEx(el.dataset.pex);closeModal();}));
+  attachClicks();
 }
 function renderProgress(){
   const exercises=getEx()||DEFAULT_EX;
