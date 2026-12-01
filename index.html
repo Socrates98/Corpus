@@ -821,7 +821,7 @@ const uid=()=>Date.now().toString(36)+(++_uc).toString(36);
 const today=()=>new Date().toISOString().slice(0,10);
 const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const calc1RM=(w,r)=>(!w||!r)?0:r===1?w:w*(1+r/30);
-const sessVol=s=>s.exercises.reduce((t,e)=>t+e.sets.reduce((a,s)=>a+(s.weight||0)*(s.reps||1),0),0);
+const sessVol=s=>s.exercises.reduce((t,e)=>t+e.sets.reduce((a,s)=>a+(s.weight||0)*(s.reps||0),0),0);
 const weekKey=ds=>{const d=new Date(ds+'T00:00:00'),dy=d.getDay();const m=new Date(d);m.setDate(d.getDate()-dy+(dy===0?-6:1));return m.toISOString().slice(0,10);};
 function fmtDate(ds){try{return new Date(ds+'T00:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});}catch{return ds;}}
 function fmtShort(ds){try{return new Date(ds+'T00:00:00').toLocaleDateString('es-ES',{day:'2-digit',month:'short'});}catch{return ds;}}
@@ -1156,7 +1156,7 @@ function showDayModal(routineId,dayId=null){
     </div>`);
   document.getElementById('mc-x').onclick=closeModal;
   document.getElementById('day-grp').addEventListener('change',e=>{grpFilter=e.target.value;document.getElementById('ex-pick-list').innerHTML=buildList();attachPick();});
-  function attachPick(){document.querySelectorAll('[data-tog]').forEach(item=>item.addEventListener('click',()=>{const eid=item.dataset.tog;selected.has(eid)?selected.delete(eid):selected.add(eid);const chk=document.getElementById('chk-'+eid);if(chk){chk.classList.toggle('on',selected.has(eid));chk.textContent=selected.has(eid)?'✓':'';}const sc=document.getElementById('sel-ct');if(sc)sc.textContent=`${selected.size} ejercicios seleccionados`;}));}
+  function attachPick(){const list=document.getElementById('ex-pick-list');if(!list)return;list.querySelectorAll('[data-tog]').forEach(item=>item.addEventListener('click',()=>{const eid=item.dataset.tog;selected.has(eid)?selected.delete(eid):selected.add(eid);const chk=document.getElementById('chk-'+eid);if(chk){chk.classList.toggle('on',selected.has(eid));chk.textContent=selected.has(eid)?'✓':'';}const sc=document.getElementById('sel-ct');if(sc)sc.textContent=`${selected.size} ejercicios seleccionados`;}));}
   attachPick();
   document.getElementById('day-save').onclick=()=>{
     const name=document.getElementById('day-n').value.trim();if(!name){document.getElementById('day-n').focus();return;}
@@ -1169,9 +1169,17 @@ function showDayModal(routineId,dayId=null){
     setTimeout(()=>{const el=document.getElementById('rdays-'+routineId);if(el)el.hidden=false;},60);
   };
 }
+function flushInputsToSession(){
+  document.querySelectorAll('input[data-f]').forEach(inp=>{const xi=+inp.dataset.xi,si=+inp.dataset.si,f=inp.dataset.f;if(activeSession.exercises[xi]?.sets[si]!==undefined){const v=inp.value;activeSession.exercises[xi].sets[si][f]=f==='rir'?(v===''?null:parseInt(v)):parseFloat(v)||0;}});
+  activeSession.exercises.forEach((se,xi)=>{const inp=document.getElementById(`snotes-${xi}`);if(inp)se.notes=inp.value;});
+  document.querySelectorAll('.cardio-t').forEach(inp=>{const xi=+inp.dataset.xi;if(activeSession.exercises[xi]?.sets[0]!==undefined)activeSession.exercises[xi].sets[0].time=parseInt(inp.value)||0;});
+}
 function loadRoutineDay(routineId,dayId){
   const r=getRoutines().find(r=>r.id===routineId);if(!r)return;const d=r.days.find(d=>d.id===dayId);if(!d)return;
-  confirmAction(`¿Cargar "${r.name} — ${d.name}"?\nSe reemplazarán los ejercicios actuales.`,()=>{
+  flushInputsToSession();
+  const hasData=activeSession.exercises.some(se=>se.sets.some(s=>(s.weight||0)>0||(s.reps||0)>0||(s.time||0)>0));
+  const warn=hasData?'\n⚠️ Perderás los datos ya introducidos.':'';
+  confirmAction(`¿Cargar "${r.name} — ${d.name}"?\nSe reemplazarán los ejercicios actuales.${warn}`,()=>{
     activeSession.exercises=[];
     d.exerciseIds.forEach(exId=>{const ex=getExById(exId);if(!ex)return;activeSession.exercises.push({exerciseId:exId,exerciseName:ex.name,sets:getLastSets(exId),isSub:false,origId:null,notes:'',});});
     switchTab('session');toast(`"${r.name} — ${d.name}" cargado`,'a');
@@ -1189,7 +1197,15 @@ document.getElementById('btn-load-routine').addEventListener('click',()=>{
 let activeSession={exercises:[]};
 const rpShown=new Map();
 function getExAllTimeMax(exId){const ex=getExById(exId);let mw=0,m1=0;getSess().forEach(s=>{const se=s.exercises.find(e=>e.exerciseId===exId||e.exerciseName===ex?.name);if(!se)return;se.sets.forEach(st=>{mw=Math.max(mw,st.weight||0);m1=Math.max(m1,calc1RM(st.weight||0,st.reps||0));});});return{mw,m1};}
-function checkRP(xi,si){const se=activeSession.exercises[xi];if(!se)return;const s=se.sets[si];if(!s||!(s.weight>0))return;const best=getExAllTimeMax(se.exerciseId);const prev=rpShown.get(se.exerciseId)||0;if(s.weight>best.mw&&s.weight>prev){rpShown.set(se.exerciseId,s.weight);toast('🏆 Nuevo RP · '+se.exerciseName,'a');}}
+function checkRP(xi,si){
+  const se=activeSession.exercises[xi];if(!se)return;
+  const s=se.sets[si];if(!s||(!(s.weight>0)&&!(s.reps>0)))return;
+  const best=getExAllTimeMax(se.exerciseId);
+  const prevW=rpShown.get(se.exerciseId)||0;
+  if(s.weight>0&&s.weight>best.mw&&s.weight>prevW){rpShown.set(se.exerciseId,s.weight);toast('🏆 Nuevo RP · '+se.exerciseName,'a');return;}
+  const cur1rm=calc1RM(s.weight||0,s.reps||0);
+  if(cur1rm>0&&cur1rm>best.m1&&!rpShown.has(se.exerciseId+'_1')){rpShown.set(se.exerciseId+'_1',cur1rm);toast('🏆 Mejor 1RM est. · '+se.exerciseName,'a');}
+}
 const GYM_TIPS=[
   'La técnica primero, el peso después. Un mal patrón de movimiento a más kilos solo acelera la lesión.',
   'El descanso es parte del entrenamiento. Los músculos crecen mientras descansas, no mientras entrenas.',
@@ -1237,12 +1253,12 @@ function renderSession(){
   }).join('');
   container.querySelectorAll('.cardio-t').forEach(inp=>{inp.addEventListener('input',e=>{const xi=+e.target.dataset.xi;if(!activeSession.exercises[xi].sets[0])activeSession.exercises[xi].sets[0]={notes:''};activeSession.exercises[xi].sets[0].time=parseInt(e.target.value)||0;});});
   container.querySelectorAll('[data-cdelta]').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();const xi=+btn.dataset.xi,delta=+btn.dataset.cdelta;const t=Math.max(0,(activeSession.exercises[xi].sets[0]?.time||0)+delta);if(!activeSession.exercises[xi].sets[0])activeSession.exercises[xi].sets[0]={notes:''};activeSession.exercises[xi].sets[0].time=t;const inp=btn.closest('div').querySelector('.cardio-t');if(inp)inp.value=t||'';}));
-  container.querySelectorAll('[data-f]').forEach(inp=>{const h=e=>{const xi=+e.target.dataset.xi,si=+e.target.dataset.si,f=e.target.dataset.f;const v=e.target.value;activeSession.exercises[xi].sets[si][f]=f==='rir'?(v===''?null:parseInt(v)):parseFloat(v)||0;checkRP(xi,si);};inp.addEventListener('input',h);inp.addEventListener('change',h);inp.addEventListener('focus',e=>{const td=e.target.closest('td');const colIdx=td?[...td.parentElement.children].indexOf(td):-1;const tbl=e.target.closest('table');if(tbl&&colIdx>=0)tbl.querySelectorAll('thead th').forEach((th,i)=>th.classList.toggle('col-active',i===colIdx));});inp.addEventListener('blur',e=>{const xi=+e.target.dataset.xi,si=+e.target.dataset.si;flashRow(xi,si);const tbl=e.target.closest('table');if(tbl)tbl.querySelectorAll('thead th').forEach(th=>th.classList.remove('col-active'));});});
+  container.querySelectorAll('input[data-f]').forEach(inp=>{const h=e=>{const xi=+e.target.dataset.xi,si=+e.target.dataset.si,f=e.target.dataset.f;const v=e.target.value;activeSession.exercises[xi].sets[si][f]=f==='rir'?(v===''?null:parseInt(v)):parseFloat(v)||0;checkRP(xi,si);};inp.addEventListener('input',h);inp.addEventListener('change',h);inp.addEventListener('focus',e=>{const td=e.target.closest('td');const colIdx=td?[...td.parentElement.children].indexOf(td):-1;const tbl=e.target.closest('table');if(tbl&&colIdx>=0)tbl.querySelectorAll('thead th').forEach((th,i)=>th.classList.toggle('col-active',i===colIdx));});inp.addEventListener('blur',e=>{const xi=+e.target.dataset.xi,si=+e.target.dataset.si;flashRow(xi,si);const tbl=e.target.closest('table');if(tbl)tbl.querySelectorAll('thead th').forEach(th=>th.classList.remove('col-active'));});});
   container.querySelectorAll('.step-btn').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();const xi=+btn.dataset.xi,si=+btn.dataset.si,f=btn.dataset.f,delta=+btn.dataset.delta;const cur=f==='rir'?(activeSession.exercises[xi].sets[si].rir??0):(activeSession.exercises[xi].sets[si][f]||0);let v=Math.max(0,cur+delta);if(f==='rir')v=Math.min(10,v);else v=Math.min(999,v);if(f==='rir')activeSession.exercises[xi].sets[si].rir=v;else activeSession.exercises[xi].sets[si][f]=v;const inp=btn.closest('div').querySelector('input');if(inp)inp.value=v;if(getVibrate())navigator.vibrate?.(6);checkRP(xi,si);flashRow(xi,si);}));
   container.querySelectorAll('[data-aset]').forEach(btn=>btn.addEventListener('click',e=>{const xi=+e.target.dataset.aset;activeSession.exercises[xi].sets.push({weight:0,reps:0,rir:null,notes:''});renderSession();}));
   container.querySelectorAll('[data-rpt]').forEach(btn=>btn.addEventListener('click',e=>{const[xi,si]=e.target.dataset.rpt.split('-').map(Number);activeSession.exercises[xi].sets.push({...activeSession.exercises[xi].sets[si]});renderSession();}));
   container.querySelectorAll('[data-dset]').forEach(btn=>btn.addEventListener('click',e=>{const[xi,si]=e.target.dataset.dset.split('-').map(Number);const ex=activeSession.exercises[xi];if(ex.sets.length===1){confirmAction(`¿Borrar "${ex.exerciseName}"? Es la única serie, se eliminará el ejercicio.`,()=>{activeSession.exercises.splice(xi,1);renderSession();});return;}ex.sets.splice(si,1);renderSession();}));
-  container.querySelectorAll('[data-dex]').forEach(btn=>btn.addEventListener('click',e=>{activeSession.exercises.splice(+e.target.dataset.dex,1);renderSession();}));
+  container.querySelectorAll('[data-dex]').forEach(btn=>btn.addEventListener('click',e=>{const xi=+e.target.dataset.dex;const name=activeSession.exercises[xi]?.exerciseName||'este ejercicio';confirmAction(`¿Eliminar "${name}" del entreno?`,()=>{activeSession.exercises.splice(xi,1);renderSession();});}));
   container.querySelectorAll('[data-nw]').forEach(btn=>btn.addEventListener('click',e=>{const xi=+e.target.dataset.nw;activeSession.exercises[xi].noWeight=!activeSession.exercises[xi].noWeight;if(activeSession.exercises[xi].noWeight)activeSession.exercises[xi].sets.forEach(s=>s.weight=0);renderSession();}));
   container.querySelectorAll('[data-info-pc]').forEach(btn=>btn.addEventListener('click',()=>{
     openModal(`<div class="mh"><span class="mt">PC — Peso Corporal</span><button class="ico-btn" id="mc-x">✕</button></div>
@@ -1300,9 +1316,10 @@ function flushAndSave(){
     const date=document.getElementById('session-date').value||today();
     const sessions=getSess();
     sessions.unshift({id:uid(),date,exercises:activeSession.exercises.map(se=>({exerciseId:se.exerciseId,exerciseName:se.exerciseName,notes:se.notes||'',isSub:se.isSub||false,origId:se.origId||null,sets:se.sets.filter(s=>(s.weight||0)>0||(s.reps||0)>0||(s.time||0)>0).map(s=>s.time!==undefined?{time:s.time,notes:s.notes||''}:{weight:s.weight,reps:s.reps,...(s.rir!=null?{rir:s.rir}:{}),notes:s.notes||''}),})).filter(se=>se.sets.length>0),});
+    const _exCount=activeSession.exercises.length;
     setSess(sessions);activeSession={exercises:[]};rpShown.clear();document.getElementById('session-date').value=today();
-    if(!localStorage.getItem(HOW_KEY))localStorage.setItem(HOW_KEY,'1');
-    if(getVibrate())navigator.vibrate?.([30,20,30,20,60]);renderSession();toast('Sesión guardada','a');logEv('session_saved',{exercises:activeSession.exercises.length});updateHowBar();setTimeout(()=>switchTab('history'),900);
+    if(!S.get(HOW_KEY))S.set(HOW_KEY,'1');
+    if(getVibrate())navigator.vibrate?.([30,20,30,20,60]);renderSession();toast('Sesión guardada','a');logEv('session_saved',{exercises:_exCount});updateHowBar();setTimeout(()=>switchTab('history'),900);
   }catch(e){console.error('Save:',e);toast('Error al guardar: '+e.message,'err');}
 }
 function flashRow(xi,si){const r=document.getElementById(`sr-${xi}-${si}`);if(!r)return;r.classList.remove('row-flash');void r.offsetWidth;r.classList.add('row-flash');}
@@ -1412,8 +1429,13 @@ function renderCalendar(sessions){
   document.getElementById('cal-prev').onclick=()=>{_calM--;if(_calM<0){_calM=11;_calY--;}renderCalendar(getSess());};
   document.getElementById('cal-next').onclick=()=>{_calM++;if(_calM>11){_calM=0;_calY++;}renderCalendar(getSess());};
   calEl.querySelectorAll('[data-cd]').forEach(el=>el.addEventListener('click',()=>{
-    const sess=getSess().find(s=>s.date===el.dataset.cd);
-    if(sess)viewSession(sess.id);
+    const list=getSess().filter(s=>s.date===el.dataset.cd);
+    if(!list.length)return;
+    if(list.length===1){viewSession(list[0].id);return;}
+    openModal(`<div class="mh"><span class="mt">${fmtDate(el.dataset.cd)}</span><button class="ico-btn" id="mc-x">✕</button></div>
+      <div>${list.map((s,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--b);cursor:pointer;" data-sday="${s.id}"><div style="flex:1;"><div style="font-weight:600;font-size:.9rem;">Sesión ${i+1}</div><div class="tsm tmut">${s.exercises.length} ejercicios · ${s.exercises.reduce((a,e)=>a+e.sets.length,0)} series</div></div><span style="color:var(--t3);font-size:.8rem;">→</span></div>`).join('')}</div>`);
+    document.getElementById('mc-x').onclick=closeModal;
+    document.querySelectorAll('[data-sday]').forEach(item=>item.addEventListener('click',()=>{closeModal();viewSession(item.dataset.sday);}));
   }));
 }
 function renderHistory(){
@@ -1431,7 +1453,7 @@ function renderHistory(){
     let sx=0,sy=0,dx=0,moving=false;
     card.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;moving=false;inner.style.transition='none';},{passive:true});
     card.addEventListener('touchmove',e=>{const mx=e.touches[0].clientX-sx,my=e.touches[0].clientY-sy;if(!moving&&Math.abs(my)>Math.abs(mx))return;moving=true;dx=Math.min(0,mx);inner.style.transform=`translateX(${dx}px)`;},{passive:true});
-    card.addEventListener('touchend',()=>{inner.style.transition='transform .22s ease';if(dx<-80){const id=card.dataset.id;inner.style.transform='translateX(-100%)';setTimeout(()=>{setSess(getSess().filter(s=>s.id!==id));renderHistory();toast('Sesión eliminada');},220);}else{inner.style.transform='translateX(0)';}dx=0;moving=false;});
+    card.addEventListener('touchend',()=>{inner.style.transition='transform .22s ease';if(dx<-80){const id=card.dataset.id;inner.style.transform='translateX(-100px)';setTimeout(()=>{inner.style.transform='translateX(0)';confirmAction('¿Borrar esta sesión?',()=>{setSess(getSess().filter(s=>s.id!==id));renderHistory();toast('Sesión eliminada');});},150);}else{inner.style.transform='translateX(0)';}dx=0;moving=false;});
   });
 }
 function viewSession(id){
@@ -1527,7 +1549,7 @@ function updateExCharts(exId){
 }
 function updateVolChart(exId){
   const ex=getExById(exId);const wMap={};
-  getSess().forEach(s=>{const se=s.exercises.find(e=>e.exerciseId===exId||e.exerciseName===ex?.name);if(!se)return;const wk=weekKey(s.date);const v=se.sets.reduce((a,st)=>a+(st.weight||0)*(st.reps||1),0);wMap[wk]=(wMap[wk]||0)+v;});
+  getSess().forEach(s=>{const se=s.exercises.find(e=>e.exerciseId===exId||e.exerciseName===ex?.name);if(!se)return;const wk=weekKey(s.date);const v=se.sets.reduce((a,st)=>a+(st.weight||0)*(st.reps||0),0);wMap[wk]=(wMap[wk]||0)+v;});
   const weeks=Object.keys(wMap).sort().slice(-12);const data=weeks.map(w=>Math.round(wMap[w]));
   if(chV)chV.destroy();
   chV=new Chart(document.getElementById('ch-vol'),{type:'bar',data:{labels:weeks.map(w=>fmtShort(w)),datasets:[{data,backgroundColor:'rgba(201,247,49,.28)',borderColor:'#c9f731',borderWidth:1.5,borderRadius:5}]},options:{...chBase,scales:{...chBase.scales,y:{...chBase.scales.y,beginAtZero:true}}}});
@@ -1656,7 +1678,9 @@ function refreshNotifStatus(){
   else{txt.textContent='Sin activar';txt.style.color='';}
   const chk=document.getElementById('notif-chk');if(chk)chk.checked=(p==='granted');
 }
+let _osInit=false;
 function initOneSignal(){
+  if(_osInit)return;_osInit=true;
   window.OneSignalDeferred=window.OneSignalDeferred||[];
   window.OneSignalDeferred.push(async function(OneSignal){
     try{await OneSignal.init({appId:ONESIGNAL_APP_ID,notifyButton:{enable:false},allowLocalhostAsSecureOrigin:true,serviceWorkerParam:{scope:'/Corpus/'}});const name=getUser();if(name){let did=S.get('gym_did');if(!did){did=uid();S.set('gym_did',did);}await OneSignal.User.addTag('username',name).catch(()=>{});}
