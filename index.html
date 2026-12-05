@@ -541,7 +541,10 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
         <div class="card mb16">
           <div class="card-title mb8">Cuenta</div>
           <p class="tsm tmut mb12" id="set-email" style="word-break:break-all;">—</p>
-          <button class="btn btn-d btn-sm" id="btn-signout">Cerrar sesión</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-s btn-sm" id="btn-reload-cloud">↻ Recargar nube</button>
+            <button class="btn btn-d btn-sm" id="btn-signout">Cerrar sesión</button>
+          </div>
         </div>
 
         <div class="card mb16">
@@ -1644,6 +1647,18 @@ function renderSettings(){
   const t=getTheme();document.querySelectorAll('.theme-btn').forEach(b=>b.classList.toggle('on',b.dataset.th===t));
   checkIOSPWA();refreshNotifStatus();
   const emailEl=document.getElementById('set-email');if(emailEl&&auth.currentUser)emailEl.textContent=auth.currentUser.email;
+  const reloadBtn=document.getElementById('btn-reload-cloud');
+  if(reloadBtn&&!reloadBtn._init){reloadBtn._init=true;reloadBtn.onclick=async()=>{
+    if(!auth.currentUser){toast('No estás conectado','err');return;}
+    reloadBtn.disabled=true;reloadBtn.textContent='Cargando...';
+    try{
+      _syncBlocked=false;
+      const ok=await loadFromFS(auth.currentUser.uid);
+      if(ok){renderTab(curTab);toast('Datos restaurados desde la nube','ok');}
+      else if(ok===null){toast('No hay datos en la nube para esta cuenta','err');}
+      else{toast('Error al conectar con la nube — intenta de nuevo','err');}
+    }finally{reloadBtn.disabled=false;reloadBtn.textContent='↻ Recargar nube';}
+  };}
   const soBtn=document.getElementById('btn-signout');
   if(soBtn&&!soBtn._init){soBtn._init=true;soBtn.onclick=()=>confirmAction('¿Cerrar sesión? Tus datos están guardados en la nube.',async()=>{
     await auth.signOut();
