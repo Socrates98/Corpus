@@ -758,13 +758,14 @@ const getVibrate=()=>S.get('gym_vibrate',true);
 const setVibrate=v=>S.set('gym_vibrate',v);
 
 /* ═══ 2b. FIREBASE SYNC ═══ */
-let _syncTimer=null;
+let _syncTimer=null,_syncBlocked=false;
 function setSyncState(s){const el=document.getElementById('sync-ind');if(!el)return;el.className='sync-ind'+(s?' '+s:'');el.hidden=!s;}
 function shortName(full){const w=full.trim().split(/\s+/);if(w.length<=2)return full;for(let i=1;i<w.length;i++){if(/^[A-ZÁÉÍÓÚÜÑ]/i.test(w[i])&&w[i][0]===w[i][0].toUpperCase()&&w[i][0]!==w[i][0].toLowerCase())return w[0]+' '+w[i];}return w[0];}
 function schedSync(){
+  if(_syncBlocked)return;
   clearTimeout(_syncTimer);
   _syncTimer=setTimeout(async()=>{
-    if(!auth.currentUser)return;
+    if(!auth.currentUser||_syncBlocked)return;
     setSyncState('syncing');
     try{
       await db.collection('users').doc(auth.currentUser.uid).set({name:getUser(),exercises:getEx()||DEFAULT_EX,sessions:getSess(),routines:getRoutines(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
@@ -801,7 +802,8 @@ async function loadFromFS(uid){
     _noSync=false;return null;
   }catch(e){
     console.warn('Load:',e);
-    // error reading Firestore — do NOT migrate, could overwrite existing cloud data
+    // error reading Firestore — block sync so we don't overwrite cloud data with empty localStorage
+    _syncBlocked=true;
     _noSync=false;return false;
   }
 }
@@ -1014,7 +1016,7 @@ function boot(){
       const loadResult=await loadFromFS(user.uid);
       // null = new user (doc doesn't exist), migrate local data
       // false = Firestore error, skip migration to avoid overwriting cloud data
-      if(loadResult===null)await migrateLocalToFS(user.uid);
+      if(loadResult===null){const hasLocal=getSess().length>0||(getRoutines()?.length>0)||(getEx()&&!DEFAULT_IDS.has(getEx()?.[0]?.id));if(hasLocal)await migrateLocalToFS(user.uid);}
       const name=getUser()||user.displayName||user.email.split('@')[0];
       if(!getUser()){_noSync=true;S.set('gym_user',name);_noSync=false;}
       document.getElementById('app').hidden=false;
@@ -1645,7 +1647,7 @@ function renderSettings(){
   const soBtn=document.getElementById('btn-signout');
   if(soBtn&&!soBtn._init){soBtn._init=true;soBtn.onclick=()=>confirmAction('¿Cerrar sesión? Tus datos están guardados en la nube.',async()=>{
     await auth.signOut();
-    clearTimeout(_syncTimer);_noSync=true;
+    clearTimeout(_syncTimer);_syncBlocked=false;_noSync=true;
     S.set('gym_user','');S.set('gym_sessions',[]);S.set('gym_routines',[]);S.set('gym_exercises',null);
     _noSync=false;activeSession={exercises:[]};_authHInit=false;
     document.getElementById('app').hidden=true;
