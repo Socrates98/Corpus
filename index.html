@@ -789,14 +789,14 @@ async function loadFromFS(uid){
         S.set('gym_exercises',merged);
         if(newOnes.length)schedSync();
       }
-      if(d.sessions?.length){
-        const local=S.get('gym_sessions',[]);
-        if(local.length>d.sessions.length){
-          const cloudIds=new Set(d.sessions.map(s=>s.id));
-          const extra=local.filter(s=>!cloudIds.has(s.id));
-          const merged=[...d.sessions,...extra].sort((a,b)=>b.date.localeCompare(a.date));
-          S.set('gym_sessions',merged);
-        }else{S.set('gym_sessions',d.sessions);}
+      if(d.sessions?.length||S.get('gym_sessions',[]).length){
+        const cloud=d.sessions||[];const local=S.get('gym_sessions',[]);
+        const cloudIds=new Set(cloud.map(s=>s.id));
+        const localOnly=local.filter(s=>!cloudIds.has(s.id));
+        if(localOnly.length){
+          const merged=[...cloud,...localOnly].sort((a,b)=>b.date.localeCompare(a.date));
+          S.set('gym_sessions',merged);if(cloud.length)schedSync();
+        }else if(cloud.length){S.set('gym_sessions',cloud);}
       }
       if(d.routines?.length)S.set('gym_routines',d.routines);
       _noSync=false;return true;
@@ -1661,8 +1661,15 @@ function renderSettings(){
   };}
   const soBtn=document.getElementById('btn-signout');
   if(soBtn&&!soBtn._init){soBtn._init=true;soBtn.onclick=()=>confirmAction('¿Cerrar sesión? Tus datos están guardados en la nube.',async()=>{
+    // Flush DOM → memory, then force immediate sync to Firestore before clearing anything
+    flushInputsToSession();
+    clearTimeout(_syncTimer);
+    if(auth.currentUser){
+      try{await db.collection('users').doc(auth.currentUser.uid).set({name:getUser(),exercises:getEx()||DEFAULT_EX,sessions:getSess(),routines:getRoutines(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}
+      catch(e){console.warn('Pre-signout sync:',e);}
+    }
     await auth.signOut();
-    clearTimeout(_syncTimer);_syncBlocked=false;_noSync=true;
+    _syncBlocked=false;_noSync=true;
     S.set('gym_user','');S.set('gym_sessions',[]);S.set('gym_routines',[]);S.set('gym_exercises',null);
     _noSync=false;activeSession={exercises:[]};_authHInit=false;
     document.getElementById('app').hidden=true;
