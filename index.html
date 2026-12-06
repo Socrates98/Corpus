@@ -1185,8 +1185,8 @@ function loadRoutineDay(routineId,dayId){
   const hasData=activeSession.exercises.some(se=>se.sets.some(s=>(s.weight||0)>0||(s.reps||0)>0||(s.time||0)>0));
   const warn=hasData?'\n⚠️ Perderás los datos ya introducidos.':'';
   confirmAction(`¿Cargar "${r.name} — ${d.name}"?\nSe reemplazarán los ejercicios actuales.${warn}`,()=>{
-    activeSession.exercises=[];activeExIdx=0;
-    d.exerciseIds.forEach(exId=>{const ex=getExById(exId);if(!ex)return;activeSession.exercises.push({exerciseId:exId,exerciseName:ex.name,sets:getLastSets(exId),isSub:false,origId:null,notes:'',});});
+    activeSession.exercises=[];activeExIdx=0;const _seen=new Set();
+    d.exerciseIds.forEach(exId=>{if(_seen.has(exId))return;_seen.add(exId);const ex=getExById(exId);if(!ex)return;activeSession.exercises.push({exerciseId:exId,exerciseName:ex.name,sets:getLastSets(exId),isSub:false,origId:null,notes:'',});});
     switchTab('session');toast(`"${r.name} — ${d.name}" cargado`,'a');
   });
 }
@@ -1309,7 +1309,7 @@ document.getElementById('btn-add-ex').addEventListener('click',()=>{
   document.getElementById('ae-grp').onchange=filterList;
   document.getElementById('ae-q').addEventListener('input',filterList);
   setTimeout(()=>document.getElementById('ae-q')?.focus(),80);
-  document.querySelectorAll('[data-aeid]').forEach(item=>item.addEventListener('click',()=>{const ex=getExById(item.dataset.aeid);if(!ex)return;if(activeSession.exercises.some(e=>e.exerciseId===ex.id)){toast(`"${ex.name}" ya está en el entreno`,'err');return;}const isCardio=ex.group==='Cardio';activeSession.exercises.unshift({exerciseId:ex.id,exerciseName:ex.name,sets:isCardio?[{time:0,notes:''}]:[{weight:0,reps:0,notes:''}],isSub:false,origId:null,notes:''});activeExIdx=0;closeModal();renderSession();document.getElementById('sess-list').scrollTop=0;toast(`${ex.name} añadido`,'ok');logEv('exercise_added',{name:ex.name,group:ex.group});}));
+  document.querySelectorAll('[data-aeid]').forEach(item=>item.addEventListener('click',()=>{const ex=getExById(item.dataset.aeid);if(!ex)return;if(activeSession.exercises.some(e=>e.exerciseId===ex.id||e.exerciseName.toLowerCase()===ex.name.toLowerCase())){toast(`"${ex.name}" ya está en el entreno`,'err');return;}const isCardio=ex.group==='Cardio';activeSession.exercises.unshift({exerciseId:ex.id,exerciseName:ex.name,sets:isCardio?[{time:0,notes:''}]:[{weight:0,reps:0,notes:''}],isSub:false,origId:null,notes:''});activeExIdx=0;closeModal();renderSession();document.getElementById('sess-list').scrollTop=0;toast(`${ex.name} añadido`,'ok');logEv('exercise_added',{name:ex.name,group:ex.group});}));
 });
 function showSubModal(xi){
   const se=activeSession.exercises[xi];const ex=getExById(se.exerciseId);const exercises=getEx()||DEFAULT_EX;
@@ -1320,7 +1320,7 @@ function showSubModal(xi){
     <p class="tsm tmut mb12">${src||'Sin alternativas disponibles'}</p>
     <div>${opts.length?opts.map(o=>`<div style="display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--b);cursor:pointer;" data-sn="${esc(o.name)}" data-sid="${o.id||''}"><div style="flex:1;"><div style="font-weight:600;font-size:.9rem;">${esc(o.name)}</div><div class="tsm tmut">${esc(o.group)}${o.material?' · '+esc(o.material):''}</div></div><span style="color:var(--t3);font-size:.8rem;">→</span></div>`).join(''):'<div class="empty" style="padding:24px 0;"><p class="empty-s">Añade alternativas al ejercicio para verlas aquí.</p></div>'}</div>`);
   document.getElementById('mc-x').onclick=closeModal;
-  document.querySelectorAll('[data-sn]').forEach(item=>item.addEventListener('click',()=>{const name=item.dataset.sn,sid=item.dataset.sid;activeSession.exercises[xi]={...activeSession.exercises[xi],exerciseId:sid||uid(),exerciseName:name,isSub:true,origId:se.exerciseId};closeModal();renderSession();toast(`Sustituido por: ${name}`,'ok');}));
+  document.querySelectorAll('[data-sn]').forEach(item=>item.addEventListener('click',()=>{const name=item.dataset.sn,sid=item.dataset.sid;const dup=activeSession.exercises.some((e,i)=>i!==xi&&(e.exerciseId===sid||(sid&&e.exerciseName.toLowerCase()===name.toLowerCase())||(!sid&&e.exerciseName.toLowerCase()===name.toLowerCase())));if(dup){toast(`"${name}" ya está en el entreno`,'err');return;}activeSession.exercises[xi]={...activeSession.exercises[xi],exerciseId:sid||uid(),exerciseName:name,isSub:true,origId:se.exerciseId};closeModal();renderSession();toast(`Sustituido por: ${name}`,'ok');}));
 }
 function flushAndSave(){
   try{
