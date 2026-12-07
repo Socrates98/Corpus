@@ -873,9 +873,27 @@ function openModal(html,onClose){clearTimeout(_swipeTimer);const box=document.ge
 function closeModal(){clearTimeout(_swipeTimer);const box=document.getElementById('m-inner');const ov=document.getElementById('mo');if(!box.style.transform){box.style.transition='transform .22s cubic-bezier(.4,0,1,1)';box.style.transform='translateY(100%)';ov.style.transition='opacity .22s';ov.style.opacity='0';_swipeTimer=setTimeout(()=>{ov.classList.remove('on');box.style.transform='';box.style.transition='';ov.style.opacity='';ov.style.transition='';if(_mcb){_mcb();_mcb=null;}},230);}else{ov.classList.remove('on');box.style.transform='';box.style.transition='';if(_mcb){_mcb();_mcb=null;}}}
 document.getElementById('mo').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
 // Swipe-down to dismiss
-(function(){const box=document.getElementById('m-inner');let sy=0,cy=0,act=false;
-box.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const ty=e.touches[0].clientY;if(box.scrollTop===0){sy=ty;cy=ty;act=true;box.style.transition='none';}},{passive:true});
-box.addEventListener('touchmove',e=>{if(!act)return;if(box.scrollTop>0){act=false;box.style.transform='';return;}cy=e.touches[0].clientY;const dy=Math.max(0,cy-sy);if(dy>0)box.style.transform=`translateY(${dy}px)`;},{passive:true});
+(function(){const box=document.getElementById('m-inner');let sy=0,cy=0,act=false,decided=false;
+box.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1)return;
+  // Don't start dismiss swipe if touch is inside a nested scrollable area
+  const inner=e.target.closest('[style*="overflow-y"]');
+  if(inner&&inner!==box)return;
+  const ty=e.touches[0].clientY;
+  if(box.scrollTop===0){sy=ty;cy=ty;act=true;decided=false;box.style.transition='none';}
+},{passive:true});
+box.addEventListener('touchmove',e=>{
+  if(!act)return;
+  if(box.scrollTop>0){act=false;box.style.transform='';return;}
+  cy=e.touches[0].clientY;const dy=cy-sy;
+  if(!decided){
+    if(dy>8){decided=true;}          // downward → dismiss
+    else if(dy<-5){act=false;box.style.transform='';return;} // upward → scroll
+    else{return;}                     // wait for more data
+  }
+  e.preventDefault();                 // prevent scroll fighting the dismiss animation
+  box.style.transform=`translateY(${Math.max(0,dy)}px)`;
+},{passive:false});
 const endSwipe=()=>{if(!act)return;act=false;if(cy-sy>90){box.style.transition='transform .25s cubic-bezier(.32,.72,0,1)';box.style.transform='translateY(110%)';_swipeTimer=setTimeout(()=>closeModal(),230);}else{box.style.transition='transform .2s cubic-bezier(.32,.72,0,1)';box.style.transform='';box.addEventListener('transitionend',()=>{box.style.transition='';},{once:true});}};
 box.addEventListener('touchend',endSwipe);
 box.addEventListener('touchcancel',()=>{act=false;box.style.transform='';box.style.transition='';});
@@ -1085,6 +1103,7 @@ document.getElementById('btn-ex-search').addEventListener('click',()=>{
 });
 document.getElementById('ex-q').addEventListener('input',e=>{exSearch=e.target.value;renderExercises();});
 document.getElementById('ex-q').addEventListener('blur',()=>{setTimeout(()=>{const inp=document.getElementById('ex-q');if(!inp?.value.trim()){const wrap=document.getElementById('ex-search-wrap');if(wrap)wrap.hidden=true;exSearch='';renderExercises();}},150);});
+function warnClose(){confirmAction('¿Descartar los cambios?',closeModal);}
 function showExModal(id=null){
   const exercises=getEx()||DEFAULT_EX;const ex=id?exercises.find(e=>e.id===id):null;
   openModal(`<div class="mh"><span class="mt">${ex?'Editar ejercicio':'Nuevo ejercicio'}</span><button class="ico-btn" id="mc-x">✕</button></div>
@@ -1095,7 +1114,7 @@ function showExModal(id=null){
       <div class="fg"><label class="fl">Alternativas (una por línea)</label><textarea id="ei-a" rows="3">${ex?.alternatives?.join('\n')||''}</textarea></div>
       <div style="display:flex;gap:8px;">${ex&&!DEFAULT_IDS.has(ex.id)?`<button class="btn btn-d btn-sm" id="ei-del">Borrar</button>`:''}<button class="btn btn-p" id="ei-save" style="flex:1;">${ex?'Guardar cambios':'Añadir'}</button></div>
     </div>`);
-  document.getElementById('mc-x').onclick=closeModal;
+  document.getElementById('mc-x').onclick=warnClose;
   document.getElementById('ei-save').onclick=()=>{
     const name=document.getElementById('ei-n').value.trim();if(!name){document.getElementById('ei-n').focus();return;}
     const group=document.getElementById('ei-g').value,material=document.getElementById('ei-m').value;
@@ -1179,7 +1198,7 @@ function showDayModal(routineId,dayId=null){
       </div>
       <button class="btn btn-p btn-full" id="day-save" style="font-family:var(--ff);font-weight:700;">${day?'Guardar día':'Añadir día'}</button>
     </div>`);
-  document.getElementById('mc-x').onclick=closeModal;
+  document.getElementById('mc-x').onclick=warnClose;
   document.getElementById('day-grp').addEventListener('change',e=>{grpFilter=e.target.value;document.getElementById('ex-pick-list').innerHTML=buildList();attachPick();});
   function attachPick(){const list=document.getElementById('ex-pick-list');if(!list)return;list.querySelectorAll('[data-tog]').forEach(item=>item.addEventListener('click',()=>{const eid=item.dataset.tog;selected.has(eid)?selected.delete(eid):selected.add(eid);const chk=document.getElementById('chk-'+eid);if(chk){chk.classList.toggle('on',selected.has(eid));chk.textContent=selected.has(eid)?'✓':'';}const sc=document.getElementById('sel-ct');if(sc)sc.textContent=`${selected.size} ejercicios seleccionados`;}));}
   attachPick();
@@ -1821,6 +1840,9 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('/Corpus/sw.js
 // Subir modal cuando el teclado iOS cubre el contenido
 if(window.visualViewport){
   window.visualViewport.addEventListener('resize',()=>{
+    // Shrink #app to visual viewport so body never scrolls when keyboard opens
+    document.getElementById('app').style.height=window.visualViewport.height+'px';
+    // Push open modal up when keyboard covers bottom
     const mb=document.querySelector('.m-box');if(!mb)return;
     const offset=Math.max(0,window.innerHeight-window.visualViewport.height-window.visualViewport.offsetTop);
     mb.style.marginBottom=offset?offset+'px':'';
