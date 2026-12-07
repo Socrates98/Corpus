@@ -183,6 +183,8 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
 .rt-hdr{display:flex;align-items:center;gap:10px;padding:16px;cursor:pointer;user-select:none;}
 .rt-name{flex:1;font-family:var(--ff);font-weight:700;font-size:1rem;}
 .rt-days{padding:0 16px 16px;}
+.rt-swipe-wrap{position:relative;overflow:hidden;}
+.rt-del-action{position:absolute;right:0;top:0;bottom:0;width:76px;background:var(--er2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--er);font-size:.72rem;font-weight:700;font-family:var(--fb);cursor:pointer;touch-action:manipulation;user-select:none;}
 .day-row{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--b);}
 .day-row:last-of-type{border-bottom:none;}
 .day-nm{font-weight:600;font-size:.9rem;flex:1;}
@@ -1141,23 +1143,42 @@ function renderRoutines(){
   const routines=getRoutines();const container=document.getElementById('rt-list');
   if(!routines.length){container.innerHTML=`<div class="empty"><div class="empty-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" stroke-width="1.4" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="2.5"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg></div><div class="empty-t">Sin rutinas</div><p class="empty-s">Pulsa "+ Rutina" para crear la primera</p></div>`;return;}
   container.innerHTML=routines.map(r=>`<div class="rt-card">
-    <div class="rt-hdr" data-rtog="${r.id}"><span class="rt-name">${esc(r.name)}</span><span class="tsm tmut">${r.days.length} días</span>
-      <button class="ico-btn" data-redit="${r.id}" style="font-size:.8rem;">✏️</button>
-      <button class="ico-btn" data-rdel="${r.id}" style="font-size:.8rem;">🗑️</button>
-      <svg data-arr="${r.id}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" stroke-width="2" stroke-linecap="round" style="flex-shrink:0;transition:transform .2s;"><polyline points="6 9 12 15 18 9"/></svg>
+    <div class="rt-swipe-wrap">
+      <div class="rt-del-action" data-rdel-sw="${r.id}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4h6v2"/></svg>Borrar</div>
+      <div class="rt-hdr" data-rtog="${r.id}" style="background:var(--s1);"><span class="rt-name">${esc(r.name)}</span><span class="tsm tmut">${r.days.length} días</span>
+        <button class="ico-btn" data-redit="${r.id}" style="font-size:.8rem;">✏️</button>
+        <button class="ico-btn" data-rdel="${r.id}" style="font-size:.8rem;">🗑️</button>
+        <svg data-arr="${r.id}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" stroke-width="2" stroke-linecap="round" style="flex-shrink:0;transition:transform .2s;"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
     </div>
     <div class="rt-days" id="rdays-${r.id}" hidden>
       ${r.days.map(d=>`<div class="day-row"><div style="flex:1;min-width:0;"><div class="day-nm">${esc(d.name)}</div><div class="day-ex">${d.exerciseIds.length} ej${d.exerciseIds.length?': '+d.exerciseIds.map(eid=>{const ex=getExById(eid);return ex?esc(ex.name):'?';}).slice(0,3).join(', ')+(d.exerciseIds.length>3?'…':''):''}</div></div><div style="display:flex;gap:5px;"><button class="btn btn-ok btn-sm" data-load="${r.id}|${d.id}">▶ Iniciar</button><button class="ico-btn" data-eday="${r.id}|${d.id}" style="font-size:.8rem;">✏️</button><button class="ico-btn" data-dday="${r.id}|${d.id}" style="font-size:.8rem;">🗑️</button></div></div>`).join('')}
       <button class="btn btn-g btn-sm w-full mt8" data-aday="${r.id}">+ Añadir día</button>
     </div>
   </div>`).join('');
+  const ACT_W=76;let _openSwipe=null;
+  function closeAllSwipes(){if(_openSwipe){_openSwipe.style.transition='transform .2s cubic-bezier(.32,.72,0,1)';_openSwipe.style.transform='';_openSwipe=null;}}
   container.querySelectorAll('[data-rtog]').forEach(el=>el.addEventListener('click',e=>{
+    if(el._didSwipe){el._didSwipe=false;return;}
+    if(_openSwipe){closeAllSwipes();return;}
     if(e.target.closest('[data-redit],[data-rdel]'))return;
     const rid=el.dataset.rtog;const days=document.getElementById('rdays-'+rid);const arr=container.querySelector(`[data-arr="${rid}"]`);
     days.hidden=!days.hidden;if(arr)arr.style.transform=days.hidden?'':'rotate(180deg)';
   }));
   container.querySelectorAll('[data-redit]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();showEditRoutineModal(b.dataset.redit);}));
   container.querySelectorAll('[data-rdel]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const r=getRoutines().find(r=>r.id===b.dataset.rdel);confirmAction(`¿Borrar "${r?.name}"?`,()=>{setRoutines(getRoutines().filter(r=>r.id!==b.dataset.rdel));renderRoutines();toast('Rutina eliminada');});}));
+  container.querySelectorAll('.rt-swipe-wrap').forEach(wrap=>{
+    const hdr=wrap.querySelector('.rt-hdr');let sx=0,dx=0,swiping=false;
+    hdr.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;sx=e.touches[0].clientX;dx=0;swiping=true;hdr.style.transition='none';},{passive:true});
+    hdr.addEventListener('touchmove',e=>{if(!swiping)return;const cx=e.touches[0].clientX;dx=cx-sx;const base=(_openSwipe===hdr)?-ACT_W:0;hdr.style.transform=`translateX(${Math.min(0,Math.max(-ACT_W,base+dx))}px)`;},{passive:true});
+    hdr.addEventListener('touchend',()=>{if(!swiping)return;swiping=false;hdr._didSwipe=Math.abs(dx)>8;hdr.style.transition='transform .2s cubic-bezier(.32,.72,0,1)';const base=(_openSwipe===hdr)?-ACT_W:0;if(base+dx<-ACT_W*0.35){hdr.style.transform=`translateX(-${ACT_W}px)`;if(_openSwipe&&_openSwipe!==hdr)_openSwipe.style.transform='';_openSwipe=hdr;}else{hdr.style.transform='';if(_openSwipe===hdr)_openSwipe=null;}});
+  });
+  container.querySelectorAll('[data-rdel-sw]').forEach(btn=>btn.addEventListener('click',()=>{
+    const hdr=btn.closest('.rt-swipe-wrap')?.querySelector('.rt-hdr');
+    if(hdr){hdr.style.transition='transform .2s cubic-bezier(.32,.72,0,1)';hdr.style.transform='';_openSwipe=null;}
+    const rid=btn.dataset.rdelSw;const r=getRoutines().find(r=>r.id===rid);
+    setTimeout(()=>confirmAction(`¿Borrar "${r?.name}"?`,()=>{setRoutines(getRoutines().filter(r=>r.id!==rid));renderRoutines();toast('Rutina eliminada');}),220);
+  }));
   container.querySelectorAll('[data-load]').forEach(b=>b.addEventListener('click',()=>{const[rid,did]=b.dataset.load.split('|');loadRoutineDay(rid,did);}));
   container.querySelectorAll('[data-aday]').forEach(b=>b.addEventListener('click',()=>showDayModal(b.dataset.aday)));
   container.querySelectorAll('[data-eday]').forEach(b=>b.addEventListener('click',()=>{const[rid,did]=b.dataset.eday.split('|');showDayModal(rid,did);}));
