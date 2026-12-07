@@ -778,7 +778,7 @@ function schedSync(){
 }
 async function loadFromFS(uid){
   try{
-    const doc=await db.collection('users').doc(uid).get();
+    const doc=await db.collection('users').doc(uid).get({source:'server'}).catch(()=>db.collection('users').doc(uid).get());
     if(doc.exists){
       const d=doc.data();_noSync=true;
       if(d.name)S.set('gym_user',d.name);
@@ -1016,6 +1016,9 @@ function boot(){
       hideSplash();
     }
     if(user){
+      const prevUid=S.get('gym_uid','');
+      if(prevUid&&prevUid!==user.uid){_noSync=true;S.set('gym_sessions',[]);S.set('gym_routines',[]);S.set('gym_exercises',null);S.set('gym_user','');_noSync=false;}
+      S.set('gym_uid',user.uid);
       const loadResult=await loadFromFS(user.uid);
       // null = new user (doc doesn't exist), migrate local data
       // false = Firestore error, skip migration to avoid overwriting cloud data
@@ -1676,13 +1679,11 @@ function renderSettings(){
     flushInputsToSession();
     clearTimeout(_syncTimer);
     if(auth.currentUser){
-      try{await db.collection('users').doc(auth.currentUser.uid).set({name:getUser(),exercises:getEx()||DEFAULT_EX,sessions:getSess(),routines:getRoutines(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}
+      try{await db.collection('users').doc(auth.currentUser.uid).set({name:getUser(),exercises:getEx()||DEFAULT_EX,sessions:getSess(),routines:getRoutines(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});await db.waitForPendingWrites();}
       catch(e){console.warn('Pre-signout sync:',e);}
     }
     await auth.signOut();
-    _syncBlocked=false;_noSync=true;
-    S.set('gym_user','');S.set('gym_sessions',[]);S.set('gym_routines',[]);S.set('gym_exercises',null);
-    _noSync=false;activeSession={exercises:[]};_authHInit=false;
+    _syncBlocked=false;activeSession={exercises:[]};_authHInit=false;
     document.getElementById('app').hidden=true;
     showAuthScreen();
   });}
