@@ -156,7 +156,6 @@ small{font-size:.78rem;color:var(--t2);}
 .sets-tbl tr:last-child td{border-bottom:none;}
 .set-n{color:var(--t3);font-size:.72rem;font-weight:600;width:24px;text-align:center;}
 .set-inp{background:var(--s3);border:1px solid transparent;border-radius:var(--r8);padding:5px 4px;color:var(--t);font-size:1rem;font-family:var(--fb);font-variant-numeric:tabular-nums;width:68px;min-height:40px;text-align:center;-webkit-appearance:none;appearance:none;outline:none;transition:border-color .15s;touch-action:manipulation;}
-.set-inp:focus{border-color:var(--a);}
 .sets-tbl tbody tr:focus-within{background:rgba(201,247,49,.05);}
 .set-inp:focus{border-color:var(--a);box-shadow:0 0 0 2px rgba(201,247,49,.18);}
 .sets-tbl th.col-active{color:var(--a)!important;}
@@ -795,7 +794,7 @@ async function loadFromFS(uid){
         const localOnly=local.filter(s=>!cloudIds.has(s.id));
         if(localOnly.length){
           const merged=[...cloud,...localOnly].sort((a,b)=>b.date.localeCompare(a.date));
-          S.set('gym_sessions',merged);if(cloud.length)schedSync();
+          S.set('gym_sessions',merged);schedSync();
         }else if(cloud.length){S.set('gym_sessions',cloud);}
       }
       if(d.routines?.length)S.set('gym_routines',d.routines);
@@ -826,7 +825,6 @@ const uid=()=>Date.now().toString(36)+(++_uc).toString(36);
 const today=()=>new Date().toISOString().slice(0,10);
 const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const calc1RM=(w,r)=>(!w||!r)?0:r===1?w:w*(1+r/30);
-const sessVol=s=>s.exercises.reduce((t,e)=>t+e.sets.reduce((a,s)=>a+(s.weight||0)*(s.reps||0),0),0);
 const weekKey=ds=>{const d=new Date(ds+'T00:00:00'),dy=d.getDay();const m=new Date(d);m.setDate(d.getDate()-dy+(dy===0?-6:1));return m.toISOString().slice(0,10);};
 function fmtDate(ds){try{return new Date(ds+'T00:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});}catch{return ds;}}
 function fmtShort(ds){try{return new Date(ds+'T00:00:00').toLocaleDateString('es-ES',{day:'2-digit',month:'short'});}catch{return ds;}}
@@ -1089,7 +1087,7 @@ function showExModal(id=null){
     else exercises.push({id:uid(),name,group,material,videoUrl,alternatives:alts});
     setEx(exercises);closeModal();renderExercises();toast(ex?'Ejercicio actualizado':'Ejercicio añadido','ok');
   };
-  const db=document.getElementById('ei-del');if(db)db.onclick=()=>confirmAction(`¿Borrar "${ex.name}"?`,()=>{deleteEx(id);closeModal();});
+  const delBtn=document.getElementById('ei-del');if(delBtn)delBtn.onclick=()=>confirmAction(`¿Borrar "${ex.name}"?`,()=>{deleteEx(id);closeModal();});
 }
 const DEFAULT_IDS=new Set(DEFAULT_EX.map(e=>e.id));
 function deleteEx(id){
@@ -1418,7 +1416,7 @@ function openHowModal(){openModal(howModalHtml());document.getElementById('mc-x'
 function updateHowBar(){
   const bar=document.getElementById('how-bar');
   if(!bar)return;
-  const done=localStorage.getItem(HOW_KEY);
+  const done=S.get(HOW_KEY);
   bar.hidden=!!(done||curTab!=='session'||activeSession.exercises.length>0);
 }
 document.getElementById('btn-how').addEventListener('click',openHowModal);
