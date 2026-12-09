@@ -1718,7 +1718,7 @@ function renderStreakBar(){
   const diffStr=diff>0?`+${diff}`:diff===0&&st.lastMonth>0?'=':diff<0?String(diff):'';
   const diffColor=diff>0?'var(--a)':diff<0?'var(--er)':'var(--t3)';
   bar.innerHTML=`<div class="streak-bar-inner">
-    ${st.streak>0?`<div class="streak-chip"><span style="filter:grayscale(1);opacity:.8;border:1px solid var(--a);border-radius:4px;padding:1px 3px;">🔥</span><strong>${st.streak}</strong><span>${st.streak===1?'día':'días'} seguidos</span></div>`:''}
+    ${st.streak>0?`<div class="streak-chip"><svg width="12" height="15" viewBox="0 0 12 15" fill="none" stroke="var(--a)" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" style="flex-shrink:0;position:relative;top:1px;"><path d="M6 14C3.2 14 1 12 1 9.5 1 7 3 5.5 3 3.5c0 1.2 1 2.2 1.8 2.6C4.5 4.5 5.2 2.5 6 1c.8 1.5 2.5 3 2.5 5 .6-.8.6-2 .3-2.8C10.3 4.5 11 6.8 11 9c0 2.8-2.2 5-5 5z"/></svg><strong>${st.streak}</strong><span>${st.streak===1?'día':'días'} seguidos</span></div>`:''}
     ${st.thisMonth>0?`<div class="streak-chip"><strong>${st.thisMonth}</strong><span>sesiones este mes</span></div>`:''}
     ${diffStr?`<div class="streak-chip"><strong style="color:${diffColor};">${diffStr}</strong><span>vs mes anterior</span></div>`:''}
   </div>`;
