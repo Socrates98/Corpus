@@ -76,7 +76,8 @@ body::after{content:"";position:fixed;inset:auto 0 0;height:env(safe-area-inset-
 #mc-wrap{flex:1;overflow-y:auto;overflow-x:hidden;min-height:0;}
 .inner{padding:0 max(20px,env(safe-area-inset-left,0px)) 32px;}
 .tab{display:none;padding-top:24px;}
-.tab.on{display:block;}
+.tab.on{display:block;animation:tabIn .17s ease-out;}
+@keyframes tabIn{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:translateY(0);}}
 
 /* ══ BOTTOM NAV ══ */
 #bnav{flex-shrink:0;z-index:20;background:var(--s1);border-top:1px solid var(--b);display:flex;height:calc(var(--nh)+env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);}
@@ -1157,10 +1158,16 @@ function renderRoutines(){
       <svg data-arr="${r.id}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" stroke-width="2" stroke-linecap="round" style="flex-shrink:0;transition:transform .2s;"><polyline points="6 9 12 15 18 9"/></svg>
     </div>
     <div class="rt-days" id="rdays-${r.id}" hidden>
-      ${r.days.map(d=>`<div class="day-row"><div style="flex:1;min-width:0;"><div class="day-nm">${esc(d.name)}</div><div class="day-ex">${d.exerciseIds.length} ej${d.exerciseIds.length?': '+d.exerciseIds.map(eid=>{const ex=getExById(eid);return ex?esc(ex.name):'?';}).slice(0,3).join(', ')+(d.exerciseIds.length>3?'…':''):''}</div></div><div style="display:flex;gap:5px;"><button class="btn btn-ok btn-sm" data-load="${r.id}|${d.id}">▶ Iniciar</button><button class="ico-btn" data-eday="${r.id}|${d.id}" style="font-size:.8rem;">✏️</button><button class="ico-btn" data-dday="${r.id}|${d.id}" style="font-size:.8rem;">🗑️</button></div></div>`).join('')}
+      ${r.days.map(d=>`<div class="day-row" data-did="${d.id}"><button class="drag-handle" style="background:none;border:none;cursor:grab;color:var(--t3);font-size:1.1rem;padding:0 6px 0 0;flex-shrink:0;touch-action:none;">⠿</button><div style="flex:1;min-width:0;"><div class="day-nm">${esc(d.name)}</div><div class="day-ex">${d.exerciseIds.length} ej${d.exerciseIds.length?': '+d.exerciseIds.map(eid=>{const ex=getExById(eid);return ex?esc(ex.name):'?';}).slice(0,3).join(', ')+(d.exerciseIds.length>3?'…':''):''}</div></div><div style="display:flex;gap:5px;"><button class="btn btn-ok btn-sm" data-load="${r.id}|${d.id}">▶ Iniciar</button><button class="ico-btn" data-eday="${r.id}|${d.id}" style="font-size:.8rem;">✏️</button><button class="ico-btn" data-dday="${r.id}|${d.id}" style="font-size:.8rem;">🗑️</button></div></div>`).join('')}
       <button class="btn btn-g btn-sm w-full mt8" data-aday="${r.id}">+ Añadir día</button>
     </div>
   </div>`).join('');
+  if(typeof Sortable!=='undefined')routines.forEach(r=>{
+    const daysEl=document.getElementById('rdays-'+r.id);if(!daysEl)return;
+    Sortable.create(daysEl,{handle:'.drag-handle',draggable:'.day-row',animation:150,ghostClass:'sortable-ghost',delay:150,delayOnTouchOnly:true,touchStartThreshold:3,
+      onEnd:({oldIndex,newIndex})=>{if(oldIndex===newIndex)return;const rs=getRoutines();const ri=rs.findIndex(r2=>r2.id===r.id);if(ri===-1)return;const days=rs[ri].days;const[m]=days.splice(oldIndex,1);days.splice(newIndex,0,m);setRoutines(rs);schedSync();}
+    });
+  });
   container.querySelectorAll('[data-rtog]').forEach(el=>el.addEventListener('click',e=>{
     if(e.target.closest('[data-redit],[data-rdel]'))return;
     const rid=el.dataset.rtog;const days=document.getElementById('rdays-'+rid);const arr=container.querySelector(`[data-arr="${rid}"]`);
@@ -1196,26 +1203,36 @@ function showDayModal(routineId,dayId=null){
   const rs=getRoutines();const routine=rs.find(r=>r.id===routineId);if(!routine)return;
   const day=dayId?routine.days.find(d=>d.id===dayId):null;
   const exercises=getEx()||DEFAULT_EX;const selected=new Set(day?.exerciseIds||[]);
+  let orderedSelected=[...(day?.exerciseIds||[])];
   const groups=['all',...new Set(exercises.map(e=>e.group))];let grpFilter='all';
+  const getExName=eid=>{const ex=exercises.find(e=>e.id===eid);return ex?ex.name:'?';};
+  function buildOrdList(){
+    if(orderedSelected.length<2)return'';
+    return`<div style="margin-top:4px;"><label class="fl">Orden de ejercicios</label><div id="day-ord-list">${orderedSelected.map(eid=>`<div class="day-ord-item" data-eid="${eid}" style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--s2);border-radius:var(--r8);margin-bottom:4px;"><button class="drag-handle" style="background:none;border:none;cursor:grab;color:var(--t3);font-size:1.1rem;padding:0;flex-shrink:0;touch-action:none;">⠿</button><span style="flex:1;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(getExName(eid))}</span></div>`).join('')}</div></div>`;
+  }
+  function initOrdSort(){const el=document.getElementById('day-ord-list');if(!el||typeof Sortable==='undefined')return;Sortable.create(el,{handle:'.drag-handle',animation:150,ghostClass:'sortable-ghost',delay:150,delayOnTouchOnly:true,touchStartThreshold:3,onEnd:({oldIndex,newIndex})=>{if(oldIndex===newIndex)return;const[m]=orderedSelected.splice(oldIndex,1);orderedSelected.splice(newIndex,0,m);}});}
   function buildList(){const filtered=grpFilter==='all'?exercises:exercises.filter(e=>e.group===grpFilter);return filtered.map(ex=>`<div class="ex-pick" data-tog="${ex.id}"><div class="ex-chk${selected.has(ex.id)?' on':''}" id="chk-${ex.id}">${selected.has(ex.id)?'✓':''}</div><div><div style="font-weight:600;font-size:.9rem;">${esc(ex.name)}</div><div class="tsm tmut">${esc(ex.group)} · ${esc(ex.material)}</div></div></div>`).join('');}
   openModal(`<div class="mh"><span class="mt">${day?'Editar día':'Nuevo día'}</span><button class="ico-btn" id="mc-x">✕</button></div>
     <div class="flex fc gap16">
       <div class="fg"><label class="fl">Nombre del día *</label><input id="day-n" type="text" value="${day?esc(day.name):''}" placeholder="Ej: Push, Día A, Lunes..." maxlength="40"></div>
       <div class="fg"><label class="fl">Ejercicios</label>
         <select id="day-grp" style="margin-bottom:8px;">${groups.map(g=>`<option value="${g}">${g==='all'?'Todos los grupos':g}</option>`).join('')}</select>
-        <div id="ex-pick-list" style="max-height:270px;overflow-y:auto;border:1px solid var(--b);border-radius:var(--r8);padding:0 12px;">${buildList()}</div>
+        <div id="ex-pick-list" style="max-height:220px;overflow-y:auto;border:1px solid var(--b);border-radius:var(--r8);padding:0 12px;">${buildList()}</div>
         <small id="sel-ct">${selected.size} ejercicios seleccionados</small>
       </div>
+      <div id="day-ord-wrap">${buildOrdList()}</div>
       <button class="btn btn-p btn-full" id="day-save" style="font-family:var(--ff);font-weight:700;">${day?'Guardar día':'Añadir día'}</button>
     </div>`);
+  initOrdSort();
   document.getElementById('mc-x').onclick=warnClose;
   document.getElementById('day-grp').addEventListener('change',e=>{grpFilter=e.target.value;document.getElementById('ex-pick-list').innerHTML=buildList();attachPick();});
-  function attachPick(){const list=document.getElementById('ex-pick-list');if(!list)return;list.querySelectorAll('[data-tog]').forEach(item=>item.addEventListener('click',()=>{const eid=item.dataset.tog;selected.has(eid)?selected.delete(eid):selected.add(eid);const chk=document.getElementById('chk-'+eid);if(chk){chk.classList.toggle('on',selected.has(eid));chk.textContent=selected.has(eid)?'✓':'';}const sc=document.getElementById('sel-ct');if(sc)sc.textContent=`${selected.size} ejercicios seleccionados`;}));}
+  function refreshOrdWrap(){const w=document.getElementById('day-ord-wrap');if(w){w.innerHTML=buildOrdList();initOrdSort();}}
+  function attachPick(){const list=document.getElementById('ex-pick-list');if(!list)return;list.querySelectorAll('[data-tog]').forEach(item=>item.addEventListener('click',()=>{const eid=item.dataset.tog;if(selected.has(eid)){selected.delete(eid);orderedSelected=orderedSelected.filter(id=>id!==eid);}else{selected.add(eid);orderedSelected.push(eid);}const chk=document.getElementById('chk-'+eid);if(chk){chk.classList.toggle('on',selected.has(eid));chk.textContent=selected.has(eid)?'✓':'';}const sc=document.getElementById('sel-ct');if(sc)sc.textContent=`${selected.size} ejercicios seleccionados`;refreshOrdWrap();}));}
   attachPick();
   document.getElementById('day-save').onclick=()=>{
     const name=document.getElementById('day-n').value.trim();if(!name){document.getElementById('day-n').focus();return;}
     if(!selected.size){toast('Selecciona al menos un ejercicio','err');return;}
-    const orderedIds=exercises.filter(e=>selected.has(e.id)).map(e=>e.id);
+    const orderedIds=orderedSelected.length?orderedSelected:exercises.filter(e=>selected.has(e.id)).map(e=>e.id);
     const rs2=getRoutines();const ri=rs2.findIndex(r=>r.id===routineId);if(ri===-1)return;
     if(day){const di=rs2[ri].days.findIndex(d=>d.id===dayId);if(di!==-1)rs2[ri].days[di]={...rs2[ri].days[di],name,exerciseIds:orderedIds};}
     else rs2[ri].days.push({id:uid(),name,exerciseIds:orderedIds});
