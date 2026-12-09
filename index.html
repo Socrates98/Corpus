@@ -842,6 +842,7 @@ let _uc=0;
 const uid=()=>Date.now().toString(36)+(++_uc).toString(36);
 const today=()=>new Date().toISOString().slice(0,10);
 const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const safeUrl=u=>{try{const p=new URL(u).protocol;return(p==='https:'||p==='http:')?u:'';}catch{return '';}};
 const calc1RM=(w,r)=>(!w||!r)?0:r===1?w:w*(1+r/30);
 const weekKey=ds=>{const d=new Date(ds+'T00:00:00'),dy=d.getDay();const m=new Date(d);m.setDate(d.getDate()-dy+(dy===0?-6:1));return m.toISOString().slice(0,10);};
 function fmtDate(ds){try{return new Date(ds+'T00:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});}catch{return ds;}}
@@ -1087,7 +1088,7 @@ function renderExercises(filter){
   const list=exercises.filter(e=>(exFilter==='all'||e.group===exFilter)&&(!q||e.name.toLowerCase().includes(q)));
   if(!list.length){container.innerHTML=`<div class="empty"><div class="empty-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" stroke-width="1.4" stroke-linecap="round"><rect x="8" y="3" width="8" height="18" rx="2"/><line x1="3" y1="9" x2="8" y2="9"/><line x1="16" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="8" y2="15"/><line x1="16" y1="15" x2="21" y2="15"/></svg></div><div class="empty-t">Sin ejercicios</div><p class="empty-s">Pulsa "+ Nuevo" para añadir</p></div>`;return;}
   container.innerHTML=list.map(ex=>{
-    const vurl=ex.videoUrl||`https://www.youtube.com/results?search_query=${encodeURIComponent(ex.name+' técnica')}`;
+    const vurl=(ex.videoUrl&&safeUrl(ex.videoUrl))||`https://www.youtube.com/results?search_query=${encodeURIComponent(ex.name+' técnica')}`;
     const isDefault=DEFAULT_IDS.has(ex.id);
     return`<div class="card mb12"><div style="display:flex;align-items:center;gap:10px;"><div style="flex:1;min-width:0;"><div class="card-title">${esc(ex.name)}</div><div class="card-meta mt8"><span class="chip c-lime">${esc(ex.group)}</span><span class="chip c-muted">${esc(ex.material)}</span></div>${ex.alternatives?.length?`<p class="tsm tmut mt8"><strong>Alt:</strong> ${ex.alternatives.map(esc).join(' · ')}</p>`:''}</div><div style="display:flex;gap:5px;flex-shrink:0;align-items:center;"><a href="${vurl}" target="_blank" rel="noopener" class="btn btn-g btn-sm" style="text-decoration:none;padding:0;min-height:30px;width:32px;"><svg width="10" height="12" viewBox="0 0 10 12" fill="currentColor"><polygon points="1,0.5 9.5,6 1,11.5"/></svg></a><button class="ico-btn" data-eid="${ex.id}" data-action="edit">✏️</button>${isDefault?'':`<button class="ico-btn" data-eid="${ex.id}" data-action="del">🗑️</button>`}</div></div></div>`;
   }).join('');
@@ -1299,7 +1300,7 @@ function renderSession(){
     const ex=getExById(se.exerciseId)||{name:se.exerciseName,group:'?',material:'',videoUrl:''};
     const isCardio=ex.group==='Cardio';
     const isBW=ex.material==='Peso corporal'||se.noWeight;
-    const vurl=ex.videoUrl||`https://www.youtube.com/results?search_query=${encodeURIComponent(se.exerciseName+' técnica')}`;
+    const vurl=(ex.videoUrl&&safeUrl(ex.videoUrl))||`https://www.youtube.com/results?search_query=${encodeURIComponent(se.exerciseName+' técnica')}`;
     const hdr=`<div class="sex-hdr"><button class="drag-handle" title="Mover">⠿</button><div class="sex-name">${esc(se.exerciseName)}${se.isSub?` <span class="sub-badge">Sust.</span>`:''}</div><a href="${vurl}" target="_blank" rel="noopener" class="btn btn-g btn-sm" style="text-decoration:none;padding:6px 10px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;" title="Ver técnica"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg></a>${isCardio?'':`<button class="btn btn-s btn-sm" data-sub="${xi}" style="padding:6px 11px;min-height:34px;font-size:.78rem;">No puedo</button>${isBW?`<div style="display:inline-flex;align-items:flex-start;gap:0;"><button class="btn btn-s btn-sm${se.noWeight?' on':''}" data-nw="${xi}" style="padding:6px 10px;min-height:34px;font-size:.75rem;" title="Sin peso (peso corporal)">PC</button><button class="ico-btn" data-info-pc style="background:none;border:none;cursor:pointer;color:var(--t3);font-size:.62rem;padding:2px 1px 0;line-height:1;min-height:0;width:auto;height:auto;" title="¿Qué es PC?">ⓘ</button></div>`:''}`}<button class="ico-btn" data-dex="${xi}" style="font-size:.8rem;">✕</button></div>`;
     if(isCardio){
       const t=se.sets[0]?.time||0;
@@ -1348,7 +1349,7 @@ document.getElementById('btn-add-ex').addEventListener('click',()=>{
   const exercises=getEx()||DEFAULT_EX;const groups=[...new Set(exercises.map(e=>e.group))];
   openModal(`<div class="mh"><span class="mt">Añadir ejercicio</span><button class="ico-btn" id="mc-x">✕</button></div>
     <input id="ae-q" type="text" placeholder="🔍 Buscar..." autocomplete="off" style="width:100%;margin-bottom:10px;background:var(--s3);border:1px solid var(--b);border-radius:var(--r8);padding:9px 12px;color:var(--t);font-size:.95rem;font-family:var(--fb);outline:none;">
-    <div class="fg mb12"><label class="fl">Filtrar grupo</label><select id="ae-grp"><option value="">Todos</option>${groups.map(g=>`<option value="${g}">${g}</option>`).join('')}</select></div>
+    <div class="fg mb12"><label class="fl">Filtrar grupo</label><select id="ae-grp"><option value="">Todos</option>${groups.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('')}</select></div>
     <div id="ae-list">${exercises.map(ex=>`<div style="display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--b);cursor:pointer;touch-action:manipulation;" data-aeid="${ex.id}"><div style="flex:1;"><div style="font-weight:600;font-size:.9rem;">${esc(ex.name)}</div><div class="tsm tmut">${esc(ex.group)} · ${esc(ex.material)}</div></div><span style="color:var(--t2);font-size:1rem;line-height:1;">›</span></div>`).join('')}</div>`);
   document.getElementById('mc-x').onclick=closeModal;
   const filterList=()=>{const q=document.getElementById('ae-q').value.trim().toLowerCase();const grp=document.getElementById('ae-grp').value;document.querySelectorAll('[data-aeid]').forEach(item=>{const ex=getExById(item.dataset.aeid);const matchGrp=!grp||ex?.group===grp;const matchQ=!q||ex?.name.toLowerCase().includes(q);item.style.display=(matchGrp&&matchQ)?'flex':'none';});};
@@ -1614,7 +1615,7 @@ function showProgExPicker(){
   const rowHTML=arr=>arr.map(e=>`<div style="display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--b);cursor:pointer;" data-pex="${e.id}"><div style="flex:1;"><div style="font-weight:600;font-size:.9rem;">${esc(e.name)}</div><div class="tsm tmut">${esc(e.group)} · ${esc(e.material)}</div></div><span style="color:var(--t2);font-size:1rem;line-height:1;">›</span></div>`).join('');
   openModal(`<div class="mh"><span class="mt">Seleccionar ejercicio</span><button class="ico-btn" id="mc-x">✕</button></div>
     <input id="pex-q" type="text" placeholder="🔍 Buscar..." autocomplete="off" style="width:100%;margin-bottom:10px;background:var(--s3);border:1px solid var(--b);border-radius:var(--r8);padding:9px 12px;color:var(--t);font-size:.95rem;font-family:var(--fb);outline:none;">
-    <div class="fg mb12"><label class="fl">Filtrar grupo</label><select id="pex-grp"><option value="">Todos</option>${groups.map(g=>`<option value="${g}">${g}</option>`).join('')}</select></div>
+    <div class="fg mb12"><label class="fl">Filtrar grupo</label><select id="pex-grp"><option value="">Todos</option>${groups.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('')}</select></div>
     <div id="pex-list">${rowHTML(exercises)}</div>`);
   document.getElementById('mc-x').onclick=closeModal;
   const attachClicks=()=>document.getElementById('pex-list').querySelectorAll('[data-pex]').forEach(el=>el.addEventListener('click',()=>{setProgEx(el.dataset.pex);closeModal();}));
