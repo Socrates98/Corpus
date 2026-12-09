@@ -587,10 +587,16 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
           <button class="btn btn-g btn-sm" id="btn-how-help">¿Cómo usar la app?</button>
         </div>
 
-        <div class="card">
+        <div class="card mb16">
           <div class="card-title mb8">Acerca de</div>
           <p class="tsm tmut mb12">Corpus — tu compañero de entrenamiento.</p>
           <a href="privacy.html" target="_blank" rel="noopener" style="font-size:.82rem;color:var(--t2);text-decoration:none;display:inline-flex;align-items:center;gap:4px;">Política de privacidad <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+        </div>
+
+        <div class="card" style="border-color:rgba(220,60,60,.25);">
+          <div class="card-title mb8" style="color:var(--er);">Zona de peligro</div>
+          <p class="tsm tmut mb12">Elimina permanentemente tu cuenta y todos tus datos de entrenamiento. Esta acción no se puede deshacer.</p>
+          <button class="btn btn-d btn-sm" id="btn-delete-account">Eliminar mi cuenta</button>
         </div>
       </section>
 
@@ -1786,6 +1792,30 @@ function renderSettings(){
     vibChk.checked=getVibrate();
     if(!vibChk._init){vibChk._init=true;vibChk.onchange=()=>setVibrate(vibChk.checked);}
   }
+  const delAccBtn=document.getElementById('btn-delete-account');
+  if(delAccBtn&&!delAccBtn._init){delAccBtn._init=true;delAccBtn.onclick=()=>confirmAction(
+    '¿Eliminar tu cuenta? Se borrarán TODOS tus datos: sesiones, ejercicios y rutinas. Esta acción es irreversible.',
+    async()=>{
+      const user=auth.currentUser;if(!user)return;
+      delAccBtn.disabled=true;delAccBtn.textContent='Eliminando...';
+      try{
+        try{await db.collection('users').doc(user.uid).delete();}catch(e){console.warn('Firestore delete:',e);}
+        await user.delete();
+        try{localStorage.clear();}catch(e){}
+        activeSession={exercises:[]};activeExIdx=0;stopRest();
+        document.getElementById('app').hidden=true;
+        showAuthScreen();
+        toast('Cuenta eliminada correctamente','ok');
+      }catch(e){
+        if(e.code==='auth/requires-recent-login'){
+          toast('Por seguridad cierra sesión, vuelve a iniciarla e inténtalo de nuevo','err');
+        }else{
+          toast('Error al eliminar la cuenta','err');
+        }
+        delAccBtn.disabled=false;delAccBtn.textContent='Eliminar mi cuenta';
+      }
+    }
+  );}
 }
 document.getElementById('btn-save-name').addEventListener('click',()=>{
   const v=document.getElementById('set-name').value.trim();if(!v)return;
