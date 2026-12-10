@@ -1507,8 +1507,19 @@ document.getElementById('btn-discard-sess').addEventListener('click',()=>{
   confirmAction('¿Descartar el entreno actual? Se perderán todos los ejercicios y series.',()=>{activeSession={exercises:[]};activeExIdx=0;_sessStart=0;_sessNewPRs.clear();rpShown.clear();stopRest();document.getElementById('session-date').value='';renderSessDateLabel();renderSession();toast('Entreno descartado');});
 });
 /* ═══ REST TIMER ═══ */
-let _restT=null,_restLeft=0,_restTotal=90;
-function stopRest(){clearInterval(_restT);_restT=null;const bar=document.getElementById('rest-bar');if(bar)bar.hidden=true;}
+let _restT=null,_restLeft=0,_restTotal=120,_restEndTs=0;
+function _restFinish(){
+  clearInterval(_restT);_restT=null;_restEndTs=0;S.set('gym_rest_end',0);
+  if(getVibrate())navigator.vibrate?.([200,100,200,100,200]);
+  _beepRest();
+  const el=document.getElementById('rest-time');if(el)el.textContent='¡Listo!';
+  const prog=document.getElementById('rest-prog');if(prog)prog.style.width='0%';
+  setTimeout(()=>{const b=document.getElementById('rest-bar');if(b&&!b.hidden)b.hidden=true;},3000);
+}
+function stopRest(){
+  clearInterval(_restT);_restT=null;_restEndTs=0;S.set('gym_rest_end',0);
+  const bar=document.getElementById('rest-bar');if(bar)bar.hidden=true;
+}
 function showRestBar(){
   const bar=document.getElementById('rest-bar');if(!bar)return;
   bar.hidden=false;
@@ -1521,30 +1532,43 @@ function startRest(sec){
   sec=sec!==undefined?sec:+(S.get('gym_rest_time')||120);
   S.set('gym_rest_time',sec);
   _restTotal=sec;_restLeft=sec;
+  _restEndTs=Date.now()+sec*1000;
+  S.set('gym_rest_end',_restEndTs);
   clearInterval(_restT);
   const bar=document.getElementById('rest-bar');if(!bar)return;
   bar.hidden=false;
   _updateRest();
-  _restT=setInterval(_tickRest,1000);
+  _restT=setInterval(_tickRest,500);
   document.querySelectorAll('.rest-chip').forEach(c=>c.classList.toggle('on',+c.dataset.rest===sec));
 }
 function _tickRest(){
-  _restLeft=Math.max(0,_restLeft-1);
+  _restLeft=Math.max(0,Math.round((_restEndTs-Date.now())/1000));
   _updateRest();
-  if(_restLeft===0){
-    clearInterval(_restT);_restT=null;
-    if(getVibrate())navigator.vibrate?.([200,100,200,100,200]);
-    _beepRest();
-    const el=document.getElementById('rest-time');if(el)el.textContent='¡Listo!';
-    const prog=document.getElementById('rest-prog');if(prog)prog.style.width='0%';
-    setTimeout(()=>{const b=document.getElementById('rest-bar');if(b&&!b.hidden){b.hidden=true;}},3000);
-  }
+  if(_restLeft===0)_restFinish();
 }
 function _updateRest(){
   const m=Math.floor(_restLeft/60),s=_restLeft%60;
   const el=document.getElementById('rest-time');if(el)el.textContent=`${m}:${s.toString().padStart(2,'0')}`;
   const prog=document.getElementById('rest-prog');if(prog)prog.style.width=`${_restTotal>0?(_restLeft/_restTotal)*100:0}%`;
 }
+// Restaurar/sincronizar timer al volver al primer plano
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)return;
+  const endTs=+(S.get('gym_rest_end')||0);if(!endTs)return;
+  const remaining=Math.round((endTs-Date.now())/1000);
+  const bar=document.getElementById('rest-bar');
+  if(remaining<=0){
+    _restEndTs=0;S.set('gym_rest_end',0);clearInterval(_restT);_restT=null;
+    if(bar&&!bar.hidden){if(getVibrate())navigator.vibrate?.([200,100,200,100,200]);_beepRest();const el=document.getElementById('rest-time');if(el)el.textContent='¡Listo!';const prog=document.getElementById('rest-prog');if(prog)prog.style.width='0%';setTimeout(()=>{if(bar&&!bar.hidden)bar.hidden=true;},3000);}
+  }else{
+    _restLeft=remaining;_restEndTs=endTs;
+    if(bar)bar.hidden=false;
+    if(!_restT)_restT=setInterval(_tickRest,500);
+    _updateRest();
+  }
+});
+// Reanudar timer si la app se recarga con uno en curso
+(()=>{const endTs=+(S.get('gym_rest_end')||0);if(!endTs)return;const rem=Math.round((endTs-Date.now())/1000);if(rem>0){_restEndTs=endTs;_restTotal=+(S.get('gym_rest_time')||120);_restLeft=rem;const bar=document.getElementById('rest-bar');if(bar){bar.hidden=false;_updateRest();document.querySelectorAll('.rest-chip').forEach(c=>c.classList.toggle('on',+c.dataset.rest===_restTotal));_restT=setInterval(_tickRest,500);}}else S.set('gym_rest_end',0);})();
 function _beepRest(){
   try{
     const ctx=new(window.AudioContext||window.webkitAudioContext)();
