@@ -147,9 +147,6 @@ small{font-size:.78rem;color:var(--t2);}
 .sess-date-lbl:active{opacity:.7;}
 @keyframes rowFlash{0%{background:rgba(201,247,49,.18);}100%{background:transparent;}}
 .row-flash{animation:rowFlash .6s ease-out;}
-.streak-bar-inner{display:flex;gap:7px;margin-bottom:14px;flex-wrap:wrap;}
-.streak-chip{display:inline-flex;align-items:baseline;gap:4px;padding:6px 10px;background:var(--s2);border-radius:var(--r8);font-size:.75rem;color:var(--t3);line-height:1.3;}
-.streak-chip strong{font-size:.95rem;font-weight:700;color:var(--t);font-family:var(--ff);line-height:1;}
 @keyframes prPop{0%{transform:scale(.4);opacity:0;}70%{transform:scale(1.2);}100%{transform:scale(1);opacity:1;}}
 .pr-badge{display:inline-flex;align-items:center;font-size:.58rem;font-weight:800;color:#0c0c0d;background:var(--a);border-radius:3px;padding:1px 5px;letter-spacing:.05em;animation:prPop .28s cubic-bezier(.32,.72,0,1);flex-shrink:0;}
 .sex-best{font-size:.7rem;color:var(--t3);margin-top:2px;font-family:var(--fb);}
@@ -491,7 +488,6 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
           <button class="seg-b on" data-pseg="by-ex">Por ejercicio</button>
           <button class="seg-b" data-pseg="by-routine">Por rutina</button>
         </div>
-        <div id="streak-bar"></div>
         <!-- by exercise -->
         <div id="prog-ex-panel">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
@@ -1776,40 +1772,11 @@ function showProgExPicker(){
   setTimeout(()=>document.getElementById('pex-q')?.focus(),80);
   attachClicks();
 }
-function calcStreakStats(){
-  const sess=getSess();if(!sess.length)return null;
-  const dates=new Set(sess.map(s=>s.date));
-  const todayStr=today();
-  let streak=0;
-  const d=new Date(todayStr+'T12:00:00');
-  if(!dates.has(todayStr))d.setDate(d.getDate()-1);
-  while(dates.has(d.toISOString().slice(0,10))){streak++;d.setDate(d.getDate()-1);}
-  const ym=todayStr.slice(0,7);
-  const thisMonth=sess.filter(s=>s.date.slice(0,7)===ym).length;
-  const pd=new Date(parseInt(ym.slice(0,4)),parseInt(ym.slice(5,7))-2,1);
-  const ymPrev=pd.getFullYear()+'-'+String(pd.getMonth()+1).padStart(2,'0');
-  const lastMonth=sess.filter(s=>s.date.slice(0,7)===ymPrev).length;
-  return{streak,thisMonth,lastMonth};
-}
-function renderStreakBar(){
-  const bar=document.getElementById('streak-bar');if(!bar)return;
-  const st=calcStreakStats();
-  if(!st){bar.innerHTML='';return;}
-  const diff=st.thisMonth-st.lastMonth;
-  const diffStr=diff>0?`+${diff}`:diff===0&&st.lastMonth>0?'=':diff<0?String(diff):'';
-  const diffColor=diff>0?'var(--a)':diff<0?'var(--er)':'var(--t3)';
-  bar.innerHTML=`<div class="streak-bar-inner">
-    ${st.streak>0?`<div class="streak-chip"><svg width="12" height="15" viewBox="0 0 12 15" fill="none" stroke="var(--a)" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" style="flex-shrink:0;position:relative;top:1px;"><path d="M6 14C3.2 14 1 12 1 9.5 1 7 3 5.5 3 3.5c0 1.2 1 2.2 1.8 2.6C4.5 4.5 5.2 2.5 6 1c.8 1.5 2.5 3 2.5 5 .6-.8.6-2 .3-2.8C10.3 4.5 11 6.8 11 9c0 2.8-2.2 5-5 5z"/></svg><strong>${st.streak}</strong><span>${st.streak===1?'día':'días'} seguidos</span></div>`:''}
-    ${st.thisMonth>0?`<div class="streak-chip"><strong>${st.thisMonth}</strong><span>sesiones este mes</span></div>`:''}
-    ${diffStr?`<div class="streak-chip"><strong style="color:${diffColor};">${diffStr}</strong><span>vs mes anterior</span></div>`:''}
-  </div>`;
-}
 function renderProgress(){
   const exercises=getEx()||DEFAULT_EX;
   if(!progExId||!exercises.find(e=>e.id===progExId))progExId=exercises[0]?.id||null;
   const btn=document.getElementById('prog-ex-btn');
   btn.onclick=showProgExPicker;
-  renderStreakBar();
   if(progExId)setProgEx(progExId);
   if(progSeg==='by-routine')renderProgressByRoutine();
 }
