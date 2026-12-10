@@ -183,7 +183,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
 :root[data-theme="light"] input[type="date"]::-webkit-calendar-picker-indicator{filter:none;opacity:.6;}
 :root[data-theme="light"] .nb{color:rgba(0,0,0,.35);}
 .set-acts{display:flex;gap:5px;align-items:center;}
-.sex-add{padding:12px 16px;display:flex;gap:10px;align-items:stretch;border-top:1px solid var(--b);}
+.sex-add{padding:10px 10px;display:flex;gap:8px;align-items:center;border-top:1px solid var(--b);}
 
 /* ══ RUTINAS ══ */
 .rt-card{background:var(--s1);border:1px solid var(--b);border-radius:var(--r16);margin-bottom:14px;overflow:hidden;}
@@ -760,6 +760,27 @@ const DEFAULT_EX=[
   {id:'e85',name:'Remo ergómetro',group:'Cardio',material:'Máquina',videoUrl:'',alternatives:['Bicicleta estática','Elíptica'],cardio:true},
   {id:'e86',name:'Saltar a la comba',group:'Cardio',material:'Peso corporal',videoUrl:'',alternatives:['HIIT'],cardio:true},
   {id:'e87',name:'HIIT',group:'Cardio',material:'Peso corporal',videoUrl:'',alternatives:['Saltar a la comba'],cardio:true},
+  /* ── NUEVOS ── */
+  {id:'en01',name:'Curl femoral en máquina sentado',group:'Piernas',material:'Máquina',videoUrl:'',alternatives:['Curl femoral tumbado','Curl femoral de pie']},
+  {id:'en02',name:'Sentadilla frontal',group:'Piernas',material:'Barra',videoUrl:'',alternatives:['Sentadilla','Sentadilla goblet']},
+  {id:'en03',name:'Peso muerto sumo',group:'Piernas',material:'Barra',videoUrl:'',alternatives:['Peso muerto rumano','Sentadilla sumo']},
+  {id:'en04',name:'Zancadas inversas',group:'Piernas',material:'Peso corporal',videoUrl:'',alternatives:['Zancadas','Sentadilla búlgara']},
+  {id:'en05',name:'Curl nórdico',group:'Piernas',material:'Peso corporal',videoUrl:'',alternatives:['Curl femoral tumbado','Peso muerto rumano']},
+  {id:'en06',name:'Aducción de cadera en máquina',group:'Glúteos',material:'Máquina',videoUrl:'',alternatives:['Abducción de cadera','Sentadilla sumo']},
+  {id:'en07',name:'Hip thrust unilateral',group:'Glúteos',material:'Peso corporal',videoUrl:'',alternatives:['Hip thrust','Puente de glúteo']},
+  {id:'en08',name:'Jalón en polea agarre neutro',group:'Espalda',material:'Polea',videoUrl:'',alternatives:['Jalón al pecho','Dominadas']},
+  {id:'en09',name:'Remo Pendlay',group:'Espalda',material:'Barra',videoUrl:'',alternatives:['Remo con barra','Remo en T']},
+  {id:'en10',name:'Remo bajo en máquina',group:'Espalda',material:'Máquina',videoUrl:'',alternatives:['Remo en polea baja','Remo en máquina']},
+  {id:'en11',name:'Curl de bíceps en polea alta',group:'Bíceps',material:'Polea',videoUrl:'',alternatives:['Curl en polea baja','Curl de bíceps con barra']},
+  {id:'en12',name:'Curl de bíceps en máquina',group:'Bíceps',material:'Máquina',videoUrl:'',alternatives:['Curl concentrado','Curl en banco scott']},
+  {id:'en13',name:'Extensión de tríceps con cuerda',group:'Tríceps',material:'Polea',videoUrl:'',alternatives:['Extensión de tríceps en polea','Extensión sobre cabeza en polea']},
+  {id:'en14',name:'Press francés con mancuernas',group:'Tríceps',material:'Mancuernas',videoUrl:'',alternatives:['Rompecráneos','Copa con mancuerna']},
+  {id:'en15',name:'Press de pecho en polea',group:'Pecho',material:'Polea',videoUrl:'',alternatives:['Aperturas en polea','Press pectoral en máquina']},
+  {id:'en16',name:'Press inclinado en máquina',group:'Pecho',material:'Máquina',videoUrl:'',alternatives:['Press inclinado con barra','Press inclinado con mancuernas']},
+  {id:'en17',name:'Pull-over con barra',group:'Pecho',material:'Barra',videoUrl:'',alternatives:['Pullover con mancuerna','Pull-over en polea']},
+  {id:'en18',name:'Encogimientos con mancuernas',group:'Hombros',material:'Mancuernas',videoUrl:'',alternatives:['Encogimientos de trapecios']},
+  {id:'en19',name:'Press de hombros unilateral',group:'Hombros',material:'Mancuernas',videoUrl:'',alternatives:['Press de hombros con mancuernas','Press Arnold']},
+  {id:'en20',name:'Remo al cuello',group:'Hombros',material:'Barra',videoUrl:'',alternatives:['Face pull','Encogimientos de trapecios']},
 ];
 
 /* ═══ 1b. FIREBASE INIT ═══ */
@@ -1211,20 +1232,21 @@ function showDayModal(routineId,dayId=null){
   const day=dayId?routine.days.find(d=>d.id===dayId):null;
   const exercises=getEx()||DEFAULT_EX;const selected=new Set(day?.exerciseIds||[]);
   let orderedSelected=[...(day?.exerciseIds||[])];
-  const groups=['all',...new Set(exercises.map(e=>e.group))];let grpFilter='all';
+  const groups=['all',...new Set(exercises.map(e=>e.group))];let grpFilter='all';let exSearch='';
   const getExName=eid=>{const ex=exercises.find(e=>e.id===eid);return ex?ex.name:'?';};
   function buildOrdList(){
     if(orderedSelected.length<2)return'';
     return`<div style="margin-top:4px;"><label class="fl">Orden de ejercicios</label><div id="day-ord-list">${orderedSelected.map(eid=>`<div class="day-ord-item" data-eid="${eid}" style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--s2);border-radius:var(--r8);margin-bottom:4px;"><button class="drag-handle" style="background:none;border:none;cursor:grab;color:var(--t3);font-size:1.1rem;padding:0;flex-shrink:0;touch-action:none;">⠿</button><span style="flex:1;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(getExName(eid))}</span></div>`).join('')}</div></div>`;
   }
   function initOrdSort(){const el=document.getElementById('day-ord-list');if(!el||typeof Sortable==='undefined')return;Sortable.create(el,{handle:'.drag-handle',animation:150,ghostClass:'sortable-ghost',delay:150,delayOnTouchOnly:true,touchStartThreshold:3,onEnd:({oldIndex,newIndex})=>{if(oldIndex===newIndex)return;const[m]=orderedSelected.splice(oldIndex,1);orderedSelected.splice(newIndex,0,m);}});}
-  function buildList(){const filtered=grpFilter==='all'?exercises:exercises.filter(e=>e.group===grpFilter);return filtered.map(ex=>`<div class="ex-pick" data-tog="${ex.id}"><div class="ex-chk${selected.has(ex.id)?' on':''}" id="chk-${ex.id}">${selected.has(ex.id)?'✓':''}</div><div><div style="font-weight:600;font-size:.9rem;">${esc(ex.name)}</div><div class="tsm tmut">${esc(ex.group)} · ${esc(ex.material)}</div></div></div>`).join('');}
+  function buildList(){const q=exSearch.toLowerCase().trim();let filtered=grpFilter==='all'?exercises:exercises.filter(e=>e.group===grpFilter);if(q)filtered=filtered.filter(e=>e.name.toLowerCase().includes(q)||e.group.toLowerCase().includes(q));return filtered.length?filtered.map(ex=>`<div class="ex-pick" data-tog="${ex.id}"><div class="ex-chk${selected.has(ex.id)?' on':''}" id="chk-${ex.id}">${selected.has(ex.id)?'✓':''}</div><div><div style="font-weight:600;font-size:.9rem;">${esc(ex.name)}</div><div class="tsm tmut">${esc(ex.group)} · ${esc(ex.material)}</div></div></div>`).join(''):`<div style="padding:16px;text-align:center;color:var(--t3);font-size:.85rem;">Sin resultados</div>`;}
   openModal(`<div class="mh"><span class="mt">${day?'Editar día':'Nuevo día'}</span><button class="ico-btn" id="mc-x">✕</button></div>
     <div class="flex fc gap16">
       <div class="fg"><label class="fl">Nombre del día *</label><input id="day-n" type="text" value="${day?esc(day.name):''}" placeholder="Ej: Push, Día A, Lunes..." maxlength="40"></div>
       <div class="fg"><label class="fl">Ejercicios</label>
+        <input id="day-ex-search" type="search" placeholder="Buscar ejercicio..." style="margin-bottom:8px;width:100%;padding:9px 12px;background:var(--s2);border:1px solid var(--b);border-radius:var(--r8);color:var(--t);font-size:.88rem;font-family:var(--fb);outline:none;box-sizing:border-box;" autocomplete="off">
         <select id="day-grp" style="margin-bottom:8px;">${groups.map(g=>`<option value="${g}">${g==='all'?'Todos los grupos':g}</option>`).join('')}</select>
-        <div id="ex-pick-list" style="max-height:220px;overflow-y:auto;border:1px solid var(--b);border-radius:var(--r8);padding:0 12px;">${buildList()}</div>
+        <div id="ex-pick-list" style="max-height:200px;overflow-y:auto;border:1px solid var(--b);border-radius:var(--r8);padding:0 12px;">${buildList()}</div>
         <small id="sel-ct">${selected.size} ejercicios seleccionados</small>
       </div>
       <div id="day-ord-wrap">${buildOrdList()}</div>
@@ -1232,6 +1254,7 @@ function showDayModal(routineId,dayId=null){
     </div>`);
   initOrdSort();
   document.getElementById('mc-x').onclick=warnClose;
+  document.getElementById('day-ex-search').addEventListener('input',e=>{exSearch=e.target.value;document.getElementById('ex-pick-list').innerHTML=buildList();attachPick();});
   document.getElementById('day-grp').addEventListener('change',e=>{grpFilter=e.target.value;document.getElementById('ex-pick-list').innerHTML=buildList();attachPick();});
   function refreshOrdWrap(){const w=document.getElementById('day-ord-wrap');if(w){w.innerHTML=buildOrdList();initOrdSort();}}
   function attachPick(){const list=document.getElementById('ex-pick-list');if(!list)return;list.querySelectorAll('[data-tog]').forEach(item=>item.addEventListener('click',()=>{const eid=item.dataset.tog;if(selected.has(eid)){selected.delete(eid);orderedSelected=orderedSelected.filter(id=>id!==eid);}else{selected.add(eid);orderedSelected.push(eid);}const chk=document.getElementById('chk-'+eid);if(chk){chk.classList.toggle('on',selected.has(eid));chk.textContent=selected.has(eid)?'✓':'';}const sc=document.getElementById('sel-ct');if(sc)sc.textContent=`${selected.size} ejercicios seleccionados`;refreshOrdWrap();}));}
@@ -1371,7 +1394,7 @@ function renderSession(){
   container.querySelectorAll('.step-btn').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();const xi=+btn.dataset.xi,si=+btn.dataset.si,f=btn.dataset.f,delta=+btn.dataset.delta;const cur=f==='rir'?(activeSession.exercises[xi].sets[si].rir??0):(activeSession.exercises[xi].sets[si][f]||0);let v=Math.max(0,cur+delta);if(f==='rir')v=Math.min(10,v);else v=Math.min(999,v);if(f==='rir')activeSession.exercises[xi].sets[si].rir=v;else activeSession.exercises[xi].sets[si][f]=v;const inp=btn.closest('div').querySelector('input');if(inp)inp.value=v;if(getVibrate())navigator.vibrate?.(6);checkRP(xi,si);flashRow(xi,si);}));
   container.querySelectorAll('[data-aset]').forEach(btn=>btn.addEventListener('click',e=>{const xi=+e.target.dataset.aset;activeSession.exercises[xi].sets.push({weight:0,reps:0,rir:null,notes:''});renderSession();}));
   container.querySelectorAll('[data-rpt]').forEach(btn=>btn.addEventListener('click',e=>{const[xi,si]=e.target.dataset.rpt.split('-').map(Number);activeSession.exercises[xi].sets.push({...activeSession.exercises[xi].sets[si]});startRest();renderSession();}));
-  container.querySelectorAll('[data-rest-btn]').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();startRest();}));
+  container.querySelectorAll('[data-rest-btn]').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();showRestBar();}));
   container.querySelectorAll('[data-dset]').forEach(btn=>btn.addEventListener('click',e=>{const[xi,si]=e.target.dataset.dset.split('-').map(Number);const ex=activeSession.exercises[xi];if(ex.sets.length===1){confirmAction(`¿Borrar "${ex.exerciseName}"? Es la única serie, se eliminará el ejercicio.`,()=>{activeSession.exercises.splice(xi,1);if(activeExIdx>=xi&&activeExIdx>0)activeExIdx--;activeExIdx=Math.min(activeExIdx,Math.max(0,activeSession.exercises.length-1));renderSession();});return;}ex.sets.splice(si,1);renderSession();}));
   container.querySelectorAll('[data-dex]').forEach(btn=>btn.addEventListener('click',e=>{const xi=+e.target.dataset.dex;const name=activeSession.exercises[xi]?.exerciseName||'este ejercicio';confirmAction(`¿Eliminar "${name}" del entreno?`,()=>{activeSession.exercises.splice(xi,1);if(activeExIdx>=xi&&activeExIdx>0)activeExIdx--;activeExIdx=Math.min(activeExIdx,Math.max(0,activeSession.exercises.length-1));renderSession();});}));
   container.querySelectorAll('[data-nw]').forEach(btn=>btn.addEventListener('click',e=>{const xi=+e.target.dataset.nw;activeSession.exercises[xi].noWeight=!activeSession.exercises[xi].noWeight;if(activeSession.exercises[xi].noWeight)activeSession.exercises[xi].sets.forEach(s=>s.weight=0);renderSession();}));
@@ -1441,7 +1464,7 @@ function flushAndSave(){
     const prsHtml=prs.length?`<div style="margin-top:16px;padding:12px 14px;background:rgba(201,247,49,.08);border:1px solid rgba(201,247,49,.2);border-radius:var(--r12);"><div style="font-size:.7rem;font-weight:700;color:var(--a);letter-spacing:.08em;margin-bottom:8px;">RÉCORDS PERSONALES 🏆</div>${prs.map(n=>`<div style="font-size:.88rem;color:var(--t);padding:3px 0;">· ${esc(n)}</div>`).join('')}</div>`:'';
     openModal(`<div class="mh"><span class="mt">Resumen de sesión</span><button class="ico-btn" id="mc-x">✕</button></div>
       <div style="display:flex;gap:8px;margin-bottom:4px;">
-        ${statItem('Ejercicios',totalEx)}${statItem('Series',totalSets)}${totalVol>0?statItem('Volumen',totalVol+' kg'):''}${dur>0?statItem('Duración',dur+' min'):''}
+        ${statItem('Ejercicios',totalEx)}${statItem('Series',totalSets)}${dur>0?statItem('Duración',dur+' min'):''}
       </div>
       ${prsHtml}
       <button class="btn btn-p btn-full" id="summ-save" style="margin-top:18px;">Guardar sesión</button>`);
@@ -1483,8 +1506,17 @@ document.getElementById('btn-discard-sess').addEventListener('click',()=>{
 /* ═══ REST TIMER ═══ */
 let _restT=null,_restLeft=0,_restTotal=90;
 function stopRest(){clearInterval(_restT);_restT=null;const bar=document.getElementById('rest-bar');if(bar)bar.hidden=true;}
+function showRestBar(){
+  const bar=document.getElementById('rest-bar');if(!bar)return;
+  bar.hidden=false;
+  const lastSec=+(S.get('gym_rest_time')||90);
+  document.querySelectorAll('.rest-chip').forEach(c=>c.classList.toggle('on',+c.dataset.rest===lastSec));
+  const tEl=document.getElementById('rest-time');
+  if(tEl&&(!_restT||tEl.textContent==='¡Listo!')){const m=Math.floor(lastSec/60),s=lastSec%60;tEl.textContent=`${m}:${s.toString().padStart(2,'0')}`;}
+}
 function startRest(sec){
   sec=sec!==undefined?sec:+(S.get('gym_rest_time')||90);
+  S.set('gym_rest_time',sec);
   _restTotal=sec;_restLeft=sec;
   clearInterval(_restT);
   const bar=document.getElementById('rest-bar');if(!bar)return;
@@ -1525,6 +1557,17 @@ function _beepRest(){
 }
 document.getElementById('rest-close').addEventListener('click',()=>stopRest());
 document.querySelectorAll('.rest-chip').forEach(c=>c.addEventListener('click',()=>startRest(+c.dataset.rest)));
+// iOS keyboard fix: adjust sticky footer when virtual keyboard opens
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize',()=>{
+    const vv=window.visualViewport;
+    const kbH=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
+    const footer=document.getElementById('sess-footer');
+    if(!footer)return;
+    if(kbH>80){footer.style.position='fixed';footer.style.bottom=kbH+'px';footer.style.left='0';footer.style.right='0';footer.style.zIndex='25';}
+    else{footer.style.position='';footer.style.bottom='';footer.style.left='';footer.style.right='';footer.style.zIndex='';}
+  });
+}
 document.getElementById('btn-info-1rm')?.addEventListener('click',()=>{
   openModal(`<div class="mh"><span class="mt">1RM — Repetición Máxima</span><button class="ico-btn" id="mc-x">✕</button></div>
     <div class="flex fc gap16" style="padding-top:4px;">
