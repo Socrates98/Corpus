@@ -77,6 +77,9 @@ body::after{content:"";position:fixed;inset:auto 0 0;height:env(safe-area-inset-
 .inner{padding:0 max(20px,env(safe-area-inset-left,0px)) 32px;}
 .tab{display:none;padding-top:24px;}
 .tab.on{display:block;animation:tabIn .17s ease-out;}
+#tab-session.on{display:flex;flex-direction:column;padding-top:0;min-height:100%;}
+#sess-list{flex:1;padding-top:24px;}
+.sets-tbl tfoot td{border-top:1px solid var(--b);border-bottom:none;padding:9px 10px;vertical-align:middle;}
 @keyframes tabIn{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:translateY(0);}}
 
 /* ══ BOTTOM NAV ══ */
@@ -433,12 +436,12 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
         <div id="sess-footer" hidden>
           <div id="rest-bar" hidden>
             <div id="rest-prog"></div>
-            <span id="rest-time">1:30</span>
+            <span id="rest-time">2:00</span>
             <div class="rest-presets">
               <button class="rest-chip" data-rest="30">30s</button>
               <button class="rest-chip" data-rest="60">1m</button>
-              <button class="rest-chip" data-rest="90">1:30</button>
               <button class="rest-chip" data-rest="120">2m</button>
+              <button class="rest-chip" data-rest="180">3m</button>
             </div>
             <button class="ico-btn" id="rest-close" style="font-size:.8rem;" title="Cerrar descanso">✕</button>
           </div>
@@ -1370,7 +1373,7 @@ function renderSession(){
   footer.hidden=false;
   requestAnimationFrame(()=>{if(footer&&container)container.style.paddingBottom=(footer.offsetHeight+8)+'px';});
   const showRIR=getShowRIR();
-  const notesStyle='flex:1;font-size:.88rem;font-family:var(--fb);padding:8px 10px;background:var(--s3);border-radius:var(--r8);border:1px solid transparent;color:var(--t);outline:none;touch-action:manipulation;';
+  const notesStyle='width:100%;box-sizing:border-box;font-size:.88rem;font-family:var(--fb);padding:8px 10px;background:var(--s3);border-radius:var(--r8);border:1px solid transparent;color:var(--t);outline:none;touch-action:manipulation;';
   container.innerHTML=activeSession.exercises.map((se,xi)=>{
     const ex=getExById(se.exerciseId)||{name:se.exerciseName,group:'?',material:'',videoUrl:''};
     const isCardio=ex.group==='Cardio';
@@ -1386,7 +1389,7 @@ function renderSession(){
     const inpW=showRIR?'width:58px;':'';
     const nw=!!se.noWeight;
     const rows=se.sets.map((s,si)=>`<tr id="sr-${xi}-${si}">${nw?`<td style="text-align:center;color:var(--t3);font-size:.8rem;font-weight:600;">PC</td>`:`<td><input type="number" class="set-inp" min="0" max="999" step="0.5" value="${s.weight||''}" placeholder="0" data-xi="${xi}" data-si="${si}" data-f="weight" style="${inpW}"></td>`}<td style="padding:4px 4px;"><div style="display:inline-flex;align-items:center;gap:2px;"><button class="step-btn" data-xi="${xi}" data-si="${si}" data-f="reps" data-delta="-1">−</button><input type="number" class="set-inp" min="0" max="999" step="1" value="${s.reps||''}" placeholder="0" data-xi="${xi}" data-si="${si}" data-f="reps" style="width:56px;"><button class="step-btn" data-xi="${xi}" data-si="${si}" data-f="reps" data-delta="1">+</button></div></td>${showRIR?`<td style="padding:4px 4px;"><div style="display:inline-flex;align-items:center;gap:2px;"><button class="step-btn" data-xi="${xi}" data-si="${si}" data-f="rir" data-delta="-1">−</button><input type="number" class="set-inp" min="0" max="10" step="1" value="${s.rir!=null?s.rir:''}" placeholder="—" data-xi="${xi}" data-si="${si}" data-f="rir" style="width:48px;"><button class="step-btn" data-xi="${xi}" data-si="${si}" data-f="rir" data-delta="1">+</button></div></td>`:''}<td><div class="set-acts"><button class="ico-btn" data-rpt="${xi}-${si}" style="font-size:.75rem;" title="Repetir">↻</button><button class="ico-btn" data-dset="${xi}-${si}" style="font-size:.75rem;">✕</button></div></td></tr>`).join('');
-    return`<div class="sex-card" data-xi="${xi}">${hdr}<div class="sex-body"${xi!==activeExIdx?' hidden':''}><div style="overflow-x:auto;"><table class="sets-tbl"><thead><tr><th>${nw?'PC':'Kg'}</th><th>Reps</th>${showRIR?'<th>RIR</th>':''}<th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="sex-add"><button class="btn btn-s btn-sm" data-aset="${xi}" style="width:90px;flex:0 0 90px;">+ Serie</button><input type="text" placeholder="Notas..." id="snotes-${xi}" value="${esc(se.notes||'')}" style="${notesStyle}" /><button class="ico-btn" data-rest-btn style="flex-shrink:0;background:var(--s3);" title="Iniciar descanso"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button></div></div></div>`;
+    return`<div class="sex-card" data-xi="${xi}">${hdr}<div class="sex-body"${xi!==activeExIdx?' hidden':''}><div style="overflow-x:auto;"><table class="sets-tbl"><thead><tr><th>${nw?'PC':'Kg'}</th><th>Reps</th>${showRIR?'<th>RIR</th>':''}<th></th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td><button class="btn btn-s btn-sm" data-aset="${xi}" style="white-space:nowrap;">+ Serie</button></td><td${showRIR?' colspan="2"':''}><input type="text" placeholder="Notas..." id="snotes-${xi}" value="${esc(se.notes||'')}" style="${notesStyle}"/></td><td style="text-align:center;"><button class="ico-btn" data-rest-btn style="background:var(--s3);" title="Iniciar descanso"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button></td></tr></tfoot></table></div></div></div>`;
   }).join('');
   container.querySelectorAll('.cardio-t').forEach(inp=>{inp.addEventListener('input',e=>{const xi=+e.target.dataset.xi;if(!activeSession.exercises[xi].sets[0])activeSession.exercises[xi].sets[0]={notes:''};activeSession.exercises[xi].sets[0].time=parseInt(e.target.value)||0;});});
   container.querySelectorAll('[data-cdelta]').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();const xi=+btn.dataset.xi,delta=+btn.dataset.cdelta;const t=Math.max(0,(activeSession.exercises[xi].sets[0]?.time||0)+delta);if(!activeSession.exercises[xi].sets[0])activeSession.exercises[xi].sets[0]={notes:''};activeSession.exercises[xi].sets[0].time=t;const inp=btn.closest('div').querySelector('.cardio-t');if(inp)inp.value=t||'';}));
@@ -1509,13 +1512,13 @@ function stopRest(){clearInterval(_restT);_restT=null;const bar=document.getElem
 function showRestBar(){
   const bar=document.getElementById('rest-bar');if(!bar)return;
   bar.hidden=false;
-  const lastSec=+(S.get('gym_rest_time')||90);
+  const lastSec=+(S.get('gym_rest_time')||120);
   document.querySelectorAll('.rest-chip').forEach(c=>c.classList.toggle('on',+c.dataset.rest===lastSec));
   const tEl=document.getElementById('rest-time');
   if(tEl&&(!_restT||tEl.textContent==='¡Listo!')){const m=Math.floor(lastSec/60),s=lastSec%60;tEl.textContent=`${m}:${s.toString().padStart(2,'0')}`;}
 }
 function startRest(sec){
-  sec=sec!==undefined?sec:+(S.get('gym_rest_time')||90);
+  sec=sec!==undefined?sec:+(S.get('gym_rest_time')||120);
   S.set('gym_rest_time',sec);
   _restTotal=sec;_restLeft=sec;
   clearInterval(_restT);
