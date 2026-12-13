@@ -1453,9 +1453,7 @@ function flushAndSave(){
     activeSession.exercises.forEach((se,xi)=>{const inp=document.getElementById(`snotes-${xi}`);if(inp)se.notes=inp.value;});
     document.querySelectorAll('.cardio-t').forEach(inp=>{const xi=+inp.dataset.xi;if(activeSession.exercises[xi]?.sets[0]!==undefined)activeSession.exercises[xi].sets[0].time=parseInt(inp.value)||0;});
     const hasData=activeSession.exercises.some(se=>se.sets.some(s=>(s.weight||0)>0||(s.reps||0)>0||(s.time||0)>0));
-    if(!hasData){toast('Añade al menos un ejercicio con kg y repeticiones','err');return;}
-    const emptyEx=activeSession.exercises.filter(se=>se.sets.every(s=>(s.weight||0)===0&&(s.reps||0)===0&&(s.time||0)===0));
-    if(emptyEx.length){toast(`"${emptyEx[0].exerciseName}" no tiene datos — rellena kg y reps o elimínalo`,'err');return;}
+    if(!hasData){toast('Añade al menos una serie con datos antes de guardar','err');return;}
     const date=document.getElementById('session-date').value||today();
     const sessObj={id:uid(),date,exercises:activeSession.exercises.map(se=>({exerciseId:se.exerciseId,exerciseName:se.exerciseName,notes:se.notes||'',isSub:se.isSub||false,origId:se.origId||null,sets:se.sets.filter(s=>(s.weight||0)>0||(s.reps||0)>0||(s.time||0)>0).map(s=>s.time!==undefined?{time:s.time,notes:s.notes||''}:{weight:s.weight,reps:s.reps,...(s.rir!=null?{rir:s.rir}:{}),notes:s.notes||''}),})).filter(se=>se.sets.length>0)};
     const totalEx=sessObj.exercises.length;
