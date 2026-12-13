@@ -224,7 +224,8 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
 /* ══ HISTORIAL ══ */
 .hist-card{background:var(--s1);border:1px solid var(--b);border-radius:var(--r16);margin-bottom:12px;overflow:hidden;position:relative;}
 .hist-inner{padding:18px;background:var(--s1);position:relative;z-index:1;will-change:transform;}
-.hist-del-bg{position:absolute;right:0;top:0;bottom:0;width:84px;background:#ef4444;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;font-size:.68rem;font-weight:700;letter-spacing:.04em;}
+.hist-del-bg{position:absolute;right:0;top:0;bottom:0;width:84px;background:#ef4444;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;font-size:.68rem;font-weight:700;letter-spacing:.04em;opacity:0;transition:opacity .15s;border-radius:0 var(--r16) var(--r16) 0;}
+.hist-card.swiping .hist-del-bg{opacity:1;}
 .hist-date{font-family:var(--ff);font-weight:700;font-size:.97rem;margin-bottom:6px;}
 .hist-stats{display:flex;gap:16px;font-size:.82rem;color:var(--t2);margin-bottom:8px;flex-wrap:wrap;}
 
@@ -545,10 +546,10 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
             </div>
             <label class="tog-sw"><input type="checkbox" id="rir-chk"><span class="tog-track"></span></label>
           </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;">
+          <div id="vib-row" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;">
             <div>
               <div style="font-size:.9rem;font-weight:600;">Vibración háptica</div>
-              <div class="tsm tmut" style="margin-top:3px;">Al añadir series y guardar sesión</div>
+              <div class="tsm tmut" style="margin-top:3px;">Al añadir series y guardar sesión (Android)</div>
             </div>
             <label class="tog-sw"><input type="checkbox" id="vib-chk"><span class="tog-track"></span></label>
           </div>
@@ -566,12 +567,13 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
           <div class="card-title mb8">Cuenta</div>
           <p class="tsm tmut mb12" id="set-email" style="word-break:break-all;">—</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-s btn-sm" id="btn-reload-cloud">↻ Recargar nube</button>
+            <button class="btn btn-s btn-sm" id="btn-reload-cloud">↻ Restaurar nube</button>
             <button class="btn btn-d btn-sm" id="btn-signout">Cerrar sesión</button>
           </div>
+          <p class="tsm tmut" style="margin-top:8px;">Restaurar nube descarga tus datos desde Firebase si algo se perdió en este dispositivo.</p>
         </div>
 
-        <div class="card mb16">
+        <div class="card mb16" hidden id="push-card">
           <div class="card-title mb8">Recordatorios push</div>
           <p class="tsm tmut mb12">Recibe recordatorios para entrenar directamente en tu iPhone.</p>
           <div id="ios-warn" hidden style="background:var(--wa2);border:1px solid var(--wa);border-radius:var(--r8);padding:10px 12px;margin-bottom:12px;font-size:.82rem;color:var(--wa);">⚠️ Añade a pantalla de inicio primero: <strong>Compartir → Añadir a pantalla de inicio</strong></div>
@@ -1451,7 +1453,9 @@ function flushAndSave(){
     activeSession.exercises.forEach((se,xi)=>{const inp=document.getElementById(`snotes-${xi}`);if(inp)se.notes=inp.value;});
     document.querySelectorAll('.cardio-t').forEach(inp=>{const xi=+inp.dataset.xi;if(activeSession.exercises[xi]?.sets[0]!==undefined)activeSession.exercises[xi].sets[0].time=parseInt(inp.value)||0;});
     const hasData=activeSession.exercises.some(se=>se.sets.some(s=>(s.weight||0)>0||(s.reps||0)>0||(s.time||0)>0));
-    if(!hasData){toast('Añade al menos una serie con datos','err');return;}
+    if(!hasData){toast('Añade al menos un ejercicio con kg y repeticiones','err');return;}
+    const emptyEx=activeSession.exercises.filter(se=>se.sets.every(s=>(s.weight||0)===0&&(s.reps||0)===0&&(s.time||0)===0));
+    if(emptyEx.length){toast(`"${emptyEx[0].exerciseName}" no tiene datos — rellena kg y reps o elimínalo`,'err');return;}
     const date=document.getElementById('session-date').value||today();
     const sessObj={id:uid(),date,exercises:activeSession.exercises.map(se=>({exerciseId:se.exerciseId,exerciseName:se.exerciseName,notes:se.notes||'',isSub:se.isSub||false,origId:se.origId||null,sets:se.sets.filter(s=>(s.weight||0)>0||(s.reps||0)>0||(s.time||0)>0).map(s=>s.time!==undefined?{time:s.time,notes:s.notes||''}:{weight:s.weight,reps:s.reps,...(s.rir!=null?{rir:s.rir}:{}),notes:s.notes||''}),})).filter(se=>se.sets.length>0)};
     const totalEx=sessObj.exercises.length;
@@ -1736,8 +1740,8 @@ function renderHistory(){
     const inner=card.querySelector('.hist-inner');
     let sx=0,sy=0,dx=0,moving=false;
     card.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;moving=false;inner.style.transition='none';},{passive:true});
-    card.addEventListener('touchmove',e=>{const mx=e.touches[0].clientX-sx,my=e.touches[0].clientY-sy;if(!moving&&Math.abs(my)>Math.abs(mx))return;moving=true;dx=Math.min(0,mx);inner.style.transform=`translateX(${dx}px)`;},{passive:true});
-    card.addEventListener('touchend',()=>{inner.style.transition='transform .22s ease';if(dx<-80){const id=card.dataset.id;inner.style.transform='translateX(-100px)';setTimeout(()=>{inner.style.transform='translateX(0)';confirmAction('¿Borrar esta sesión?',()=>{setSess(getSess().filter(s=>s.id!==id));renderHistory();toast('Sesión eliminada');});},150);}else{inner.style.transform='translateX(0)';}dx=0;moving=false;});
+    card.addEventListener('touchmove',e=>{const mx=e.touches[0].clientX-sx,my=e.touches[0].clientY-sy;if(!moving&&Math.abs(my)>Math.abs(mx))return;moving=true;card.classList.add('swiping');dx=Math.min(0,mx);inner.style.transform=`translateX(${dx}px)`;},{passive:true});
+    card.addEventListener('touchend',()=>{inner.style.transition='transform .22s ease';card.classList.remove('swiping');if(dx<-80){const id=card.dataset.id;inner.style.transform='translateX(-100px)';setTimeout(()=>{inner.style.transform='translateX(0)';confirmAction('¿Borrar esta sesión?',()=>{setSess(getSess().filter(s=>s.id!==id));renderHistory();toast('Sesión eliminada');});},150);}else{inner.style.transform='translateX(0)';}dx=0;moving=false;});
   });
 }
 function viewSession(id){
@@ -1957,6 +1961,8 @@ function renderSettings(){
     rirChk.checked=getShowRIR();
     if(!rirChk._init){rirChk._init=true;rirChk.onchange=()=>{setShowRIR(rirChk.checked);if(curTab==='session')renderSession();};}
   }
+  const vibRow=document.getElementById('vib-row');
+  if(vibRow&&!('vibrate' in navigator))vibRow.hidden=true;
   const vibChk=document.getElementById('vib-chk');
   if(vibChk){
     vibChk.checked=getVibrate();
