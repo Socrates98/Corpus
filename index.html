@@ -1615,10 +1615,18 @@ if(window.visualViewport){
     if(mbox)mbox.style.marginBottom=isKb?kbH+'px':'';
   });
 }
-// Scroll del input al hacer focus en modal
+// Scroll al input al hacer focus (teclado ya abierto o en modal)
+function _scrollToInput(el,delay){setTimeout(()=>el.scrollIntoView({block:'nearest',behavior:'smooth'}),delay||80);}
+document.getElementById('mc-wrap')?.addEventListener('focusin',e=>{
+  if(!e.target.matches('input,textarea'))return;
+  if(!window.visualViewport)return;
+  const vv=window.visualViewport;
+  const kbH=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
+  if(kbH>80)_scrollToInput(e.target,80); // teclado ya abierto: scroll inmediato
+});
 document.getElementById('mo')?.addEventListener('focusin',e=>{
   if(!e.target.matches('input,textarea,select'))return;
-  setTimeout(()=>e.target.scrollIntoView({block:'nearest',behavior:'smooth'}),200);
+  _scrollToInput(e.target,200);
 });
 document.getElementById('btn-info-1rm')?.addEventListener('click',()=>{
   openModal(`<div class="mh"><span class="mt">1RM — Repetición Máxima</span><button class="ico-btn" id="mc-x">✕</button></div>
