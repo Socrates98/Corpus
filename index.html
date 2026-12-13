@@ -686,7 +686,7 @@ const TRANSLATIONS={
   ja:{tab_ex:'種目',tab_hi:'履歴',tab_se:'ワークアウト',tab_pr:'進捗',tab_st:'設定',btn_new:'+ 新規',btn_routine:'ルーティン',btn_add_ex:'+ 種目',btn_save:'保存',btn_discard:'キャンセル',btn_signout:'ログアウト',btn_restore:'↻ 復元',btn_add_past:'+ 追加',lbl_appearance:'外観',lbl_account:'アカウント',lbl_prefs:'設定',lbl_theme:'テーマ',lbl_dark:'ダーク',lbl_light:'ライト',lbl_rir_desc:'1セットあたりの余力回数',lbl_haptic:'触覚フィードバック',lbl_haptic_desc:'セット追加・保存時 (Android)',lbl_lang:'言語',lbl_my_routines:'マイルーティン',lbl_how:'始め方',lbl_no_ex:'種目なし',lbl_no_sess:'記録なし',lbl_no_routines:'ルーティンなし',lbl_restore_desc:'クラウドから復元は、このデバイスで何かが失われた場合にFirebaseからデータをダウンロードします。'},
   tr:{tab_ex:'Egzersizler',tab_hi:'Geçmiş',tab_se:'Antrenman',tab_pr:'İlerleme',tab_st:'Ayarlar',btn_new:'+ Yeni',btn_routine:'Rutin',btn_add_ex:'+ Egzersiz',btn_save:'Antrenmanı kaydet',btn_discard:'İptal',btn_signout:'Çıkış yap',btn_restore:'↻ Buluttan geri yükle',btn_add_past:'+ Oturum ekle',lbl_appearance:'Görünüm',lbl_account:'Hesap',lbl_prefs:'Tercihler',lbl_theme:'Tema',lbl_dark:'Koyu',lbl_light:'Açık',lbl_rir_desc:'Set başına rezerv tekrarlar',lbl_haptic:'Titreşim',lbl_haptic_desc:'Set eklerken ve kaydederken (Android)',lbl_lang:'Dil',lbl_my_routines:'Rutinlerim',lbl_how:'Nasıl başlanır?',lbl_no_ex:'Egzersiz yok',lbl_no_sess:'Oturum yok',lbl_no_routines:'Rutin yok',lbl_restore_desc:'Buluttan geri yükle, bu cihazda bir şey kaybedildiyse Firebase\'den verilerinizi indirir.'},
 };
-let _lang=S.get('gym_lang','es');
+let _lang='es';
 function t(k){return(TRANSLATIONS[_lang]||TRANSLATIONS.es)[k]||(TRANSLATIONS.es)[k]||k;}
 function setLang(l){_lang=l;S.set('gym_lang',l);applyLang();}
 function applyLang(){
@@ -829,6 +829,7 @@ const S={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}},
 };
 let _noSync=false;
+_lang=S.get('gym_lang','es');
 const getUser=()=>S.get('gym_user','');
 const setUser=n=>{S.set('gym_user',n);if(!_noSync)schedSync();};
 const getEx=()=>S.get('gym_exercises',null);
