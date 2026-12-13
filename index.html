@@ -528,8 +528,14 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
 
         <div class="card mb16">
           <div class="card-title mb12">Apariencia</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
+            <span class="tsm tmut" data-i18n="lbl_lang">Idioma</span>
+            <select id="lang-sel" style="background:var(--s2);border:1px solid var(--b);border-radius:var(--r8);padding:5px 8px;color:var(--t);font-size:.85rem;font-family:var(--fb);outline:none;">
+              <option value="es">Español</option><option value="en">English</option><option value="pt">Português</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="tr">Türkçe</option>
+            </select>
+          </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;">
-            <span class="tsm tmut">Tema</span>
+            <span class="tsm tmut" data-i18n="lbl_theme">Tema</span>
             <div class="theme-seg" id="theme-toggle">
               <button class="theme-btn on" data-th="dark" id="th-dark">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg> Oscuro
@@ -624,23 +630,23 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
     <div id="nav-pill"></div>
     <button class="nb" data-tab="exercises">
       <i class="ti ti-list nb-ico" aria-hidden="true"></i>
-      <span>Ejercicios</span>
+      <span data-i18n="tab_ex">Ejercicios</span>
     </button>
     <button class="nb" data-tab="history">
       <i class="ti ti-calendar nb-ico" aria-hidden="true"></i>
-      <span>Historial</span>
+      <span data-i18n="tab_hi">Historial</span>
     </button>
     <button class="nb on" data-tab="session">
       <i class="ti ti-barbell nb-ico" aria-hidden="true"></i>
-      <span>Sesión</span>
+      <span data-i18n="tab_se">Sesión</span>
     </button>
     <button class="nb" data-tab="progress">
       <svg class="nb-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,18 9,12 14,15 20,7"/><line x1="4" y1="22" x2="20" y2="22"/></svg>
-      <span>Progreso</span>
+      <span data-i18n="tab_pr">Progreso</span>
     </button>
     <button class="nb" data-tab="settings">
       <i class="ti ti-settings nb-ico" aria-hidden="true"></i>
-      <span>Ajustes</span>
+      <span data-i18n="tab_st">Ajustes</span>
     </button>
   </nav>
 </div>
@@ -663,6 +669,27 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
 const ONESIGNAL_APP_ID='1b6ce77e-35f0-4c91-a624-c8869f634446';
 const GROUPS=['Pecho','Espalda','Hombros','Bíceps','Tríceps','Piernas','Glúteos','Abdominales','Cardio'];
 const MATERIALS=['Barra','Mancuernas','Máquina','Peso corporal','Polea','Kettlebell','Banda elástica','Otro'];
+function norm(s){return(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();}
+const TRANSLATIONS={
+  es:{tab_ex:'Ejercicios',tab_hi:'Historial',tab_se:'Sesión',tab_pr:'Progreso',tab_st:'Ajustes',btn_new:'+ Nuevo',btn_routine:'Rutina',btn_add_ex:'+ Ejercicio',btn_save:'Guardar sesión',btn_discard:'Descartar',btn_signout:'Cerrar sesión',btn_restore:'↻ Restaurar nube',btn_add_past:'+ Añadir sesión',lbl_appearance:'Apariencia',lbl_account:'Cuenta',lbl_prefs:'Preferencias',lbl_theme:'Tema',lbl_dark:'Oscuro',lbl_light:'Claro',lbl_rir_desc:'Repeticiones en reserva por serie',lbl_haptic:'Vibración háptica',lbl_haptic_desc:'Al añadir series y guardar sesión (Android)',lbl_lang:'Idioma',lbl_my_routines:'Mis rutinas',lbl_how:'¿Cómo empezar?',lbl_no_ex:'Sin ejercicios',lbl_no_sess:'Sin sesiones',lbl_no_routines:'Sin rutinas',lbl_restore_desc:'Restaurar nube descarga tus datos desde Firebase si algo se perdió en este dispositivo.'},
+  en:{tab_ex:'Exercises',tab_hi:'History',tab_se:'Workout',tab_pr:'Progress',tab_st:'Settings',btn_new:'+ New',btn_routine:'Routine',btn_add_ex:'+ Exercise',btn_save:'Save workout',btn_discard:'Discard',btn_signout:'Sign out',btn_restore:'↻ Restore from cloud',btn_add_past:'+ Add session',lbl_appearance:'Appearance',lbl_account:'Account',lbl_prefs:'Preferences',lbl_theme:'Theme',lbl_dark:'Dark',lbl_light:'Light',lbl_rir_desc:'Reps in reserve per set',lbl_haptic:'Haptic feedback',lbl_haptic_desc:'When adding sets and saving (Android)',lbl_lang:'Language',lbl_my_routines:'My routines',lbl_how:'How to start?',lbl_no_ex:'No exercises',lbl_no_sess:'No sessions',lbl_no_routines:'No routines',lbl_restore_desc:'Restore from cloud downloads your data from Firebase if something was lost on this device.'},
+  pt:{tab_ex:'Exercícios',tab_hi:'Histórico',tab_se:'Treino',tab_pr:'Progresso',tab_st:'Ajustes',btn_new:'+ Novo',btn_routine:'Rotina',btn_add_ex:'+ Exercício',btn_save:'Salvar treino',btn_discard:'Descartar',btn_signout:'Sair',btn_restore:'↻ Restaurar da nuvem',btn_add_past:'+ Adicionar sessão',lbl_appearance:'Aparência',lbl_account:'Conta',lbl_prefs:'Preferências',lbl_theme:'Tema',lbl_dark:'Escuro',lbl_light:'Claro',lbl_rir_desc:'Repetições na reserva por série',lbl_haptic:'Vibração háptica',lbl_haptic_desc:'Ao adicionar séries e salvar (Android)',lbl_lang:'Idioma',lbl_my_routines:'Minhas rotinas',lbl_how:'Como começar?',lbl_no_ex:'Sem exercícios',lbl_no_sess:'Sem sessões',lbl_no_routines:'Sem rotinas',lbl_restore_desc:'Restaurar da nuvem baixa seus dados do Firebase se algo se perdeu neste dispositivo.'},
+  fr:{tab_ex:'Exercices',tab_hi:'Historique',tab_se:'Séance',tab_pr:'Progrès',tab_st:'Réglages',btn_new:'+ Nouveau',btn_routine:'Routine',btn_add_ex:'+ Exercice',btn_save:'Enregistrer séance',btn_discard:'Annuler',btn_signout:'Déconnexion',btn_restore:'↻ Restaurer',btn_add_past:'+ Ajouter séance',lbl_appearance:'Apparence',lbl_account:'Compte',lbl_prefs:'Préférences',lbl_theme:'Thème',lbl_dark:'Sombre',lbl_light:'Clair',lbl_rir_desc:'Répétitions en réserve par série',lbl_haptic:'Retour haptique',lbl_haptic_desc:'Lors de l\'ajout de séries (Android)',lbl_lang:'Langue',lbl_my_routines:'Mes routines',lbl_how:'Comment commencer?',lbl_no_ex:'Aucun exercice',lbl_no_sess:'Aucune séance',lbl_no_routines:'Aucune routine',lbl_restore_desc:'Restaurer télécharge vos données Firebase si quelque chose a été perdu sur cet appareil.'},
+  de:{tab_ex:'Übungen',tab_hi:'Verlauf',tab_se:'Training',tab_pr:'Fortschritt',tab_st:'Einstellungen',btn_new:'+ Neu',btn_routine:'Routine',btn_add_ex:'+ Übung',btn_save:'Training speichern',btn_discard:'Verwerfen',btn_signout:'Abmelden',btn_restore:'↻ Wiederherstellen',btn_add_past:'+ Session hinzufügen',lbl_appearance:'Aussehen',lbl_account:'Konto',lbl_prefs:'Einstellungen',lbl_theme:'Thema',lbl_dark:'Dunkel',lbl_light:'Hell',lbl_rir_desc:'Wiederholungen in Reserve pro Satz',lbl_haptic:'Haptisches Feedback',lbl_haptic_desc:'Beim Hinzufügen von Sätzen (Android)',lbl_lang:'Sprache',lbl_my_routines:'Meine Routinen',lbl_how:'Wie anfangen?',lbl_no_ex:'Keine Übungen',lbl_no_sess:'Kein Training',lbl_no_routines:'Keine Routinen',lbl_restore_desc:'Stellt Ihre Firebase-Daten wieder her, falls etwas verloren gegangen ist.'},
+  it:{tab_ex:'Esercizi',tab_hi:'Storico',tab_se:'Allenamento',tab_pr:'Progressi',tab_st:'Impostazioni',btn_new:'+ Nuovo',btn_routine:'Routine',btn_add_ex:'+ Esercizio',btn_save:'Salva allenamento',btn_discard:'Annulla',btn_signout:'Esci',btn_restore:'↻ Ripristina',btn_add_past:'+ Aggiungi sessione',lbl_appearance:'Aspetto',lbl_account:'Account',lbl_prefs:'Preferenze',lbl_theme:'Tema',lbl_dark:'Scuro',lbl_light:'Chiaro',lbl_rir_desc:'Ripetizioni in riserva per serie',lbl_haptic:'Feedback aptico',lbl_haptic_desc:'Aggiungendo serie e salvando (Android)',lbl_lang:'Lingua',lbl_my_routines:'Le mie routine',lbl_how:'Come iniziare?',lbl_no_ex:'Nessun esercizio',lbl_no_sess:'Nessuna sessione',lbl_no_routines:'Nessuna routine',lbl_restore_desc:'Ripristina scarica i tuoi dati Firebase se qualcosa è andato perso su questo dispositivo.'},
+  ru:{tab_ex:'Упражнения',tab_hi:'История',tab_se:'Тренировка',tab_pr:'Прогресс',tab_st:'Настройки',btn_new:'+ Новое',btn_routine:'Программа',btn_add_ex:'+ Упражнение',btn_save:'Сохранить',btn_discard:'Отменить',btn_signout:'Выйти',btn_restore:'↻ Восстановить',btn_add_past:'+ Добавить',lbl_appearance:'Внешний вид',lbl_account:'Аккаунт',lbl_prefs:'Настройки',lbl_theme:'Тема',lbl_dark:'Тёмная',lbl_light:'Светлая',lbl_rir_desc:'Повторения в запасе на подход',lbl_haptic:'Вибрация',lbl_haptic_desc:'При добавлении подходов (Android)',lbl_lang:'Язык',lbl_my_routines:'Мои программы',lbl_how:'Как начать?',lbl_no_ex:'Нет упражнений',lbl_no_sess:'Нет тренировок',lbl_no_routines:'Нет программ',lbl_restore_desc:'Восстанавливает данные из Firebase если что-то было потеряно на этом устройстве.'},
+  zh:{tab_ex:'练习',tab_hi:'历史',tab_se:'训练',tab_pr:'进展',tab_st:'设置',btn_new:'+ 新建',btn_routine:'计划',btn_add_ex:'+ 练习',btn_save:'保存训练',btn_discard:'放弃',btn_signout:'退出',btn_restore:'↻ 从云端恢复',btn_add_past:'+ 添加记录',lbl_appearance:'外观',lbl_account:'账户',lbl_prefs:'首选项',lbl_theme:'主题',lbl_dark:'深色',lbl_light:'浅色',lbl_rir_desc:'每组储备次数',lbl_haptic:'触觉反馈',lbl_haptic_desc:'添加组数和保存时 (Android)',lbl_lang:'语言',lbl_my_routines:'我的计划',lbl_how:'如何开始？',lbl_no_ex:'没有练习',lbl_no_sess:'没有记录',lbl_no_routines:'没有计划',lbl_restore_desc:'从云端恢复将从Firebase下载您的数据，以防此设备上丢失了某些内容。'},
+  ja:{tab_ex:'種目',tab_hi:'履歴',tab_se:'ワークアウト',tab_pr:'進捗',tab_st:'設定',btn_new:'+ 新規',btn_routine:'ルーティン',btn_add_ex:'+ 種目',btn_save:'保存',btn_discard:'キャンセル',btn_signout:'ログアウト',btn_restore:'↻ 復元',btn_add_past:'+ 追加',lbl_appearance:'外観',lbl_account:'アカウント',lbl_prefs:'設定',lbl_theme:'テーマ',lbl_dark:'ダーク',lbl_light:'ライト',lbl_rir_desc:'1セットあたりの余力回数',lbl_haptic:'触覚フィードバック',lbl_haptic_desc:'セット追加・保存時 (Android)',lbl_lang:'言語',lbl_my_routines:'マイルーティン',lbl_how:'始め方',lbl_no_ex:'種目なし',lbl_no_sess:'記録なし',lbl_no_routines:'ルーティンなし',lbl_restore_desc:'クラウドから復元は、このデバイスで何かが失われた場合にFirebaseからデータをダウンロードします。'},
+  tr:{tab_ex:'Egzersizler',tab_hi:'Geçmiş',tab_se:'Antrenman',tab_pr:'İlerleme',tab_st:'Ayarlar',btn_new:'+ Yeni',btn_routine:'Rutin',btn_add_ex:'+ Egzersiz',btn_save:'Antrenmanı kaydet',btn_discard:'İptal',btn_signout:'Çıkış yap',btn_restore:'↻ Buluttan geri yükle',btn_add_past:'+ Oturum ekle',lbl_appearance:'Görünüm',lbl_account:'Hesap',lbl_prefs:'Tercihler',lbl_theme:'Tema',lbl_dark:'Koyu',lbl_light:'Açık',lbl_rir_desc:'Set başına rezerv tekrarlar',lbl_haptic:'Titreşim',lbl_haptic_desc:'Set eklerken ve kaydederken (Android)',lbl_lang:'Dil',lbl_my_routines:'Rutinlerim',lbl_how:'Nasıl başlanır?',lbl_no_ex:'Egzersiz yok',lbl_no_sess:'Oturum yok',lbl_no_routines:'Rutin yok',lbl_restore_desc:'Buluttan geri yükle, bu cihazda bir şey kaybedildiyse Firebase\'den verilerinizi indirir.'},
+};
+let _lang=S.get('gym_lang','es');
+function t(k){return(TRANSLATIONS[_lang]||TRANSLATIONS.es)[k]||(TRANSLATIONS.es)[k]||k;}
+function setLang(l){_lang=l;S.set('gym_lang',l);applyLang();}
+function applyLang(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const v=t(el.dataset.i18n);if(el.tagName==='INPUT')el.placeholder=v;else el.textContent=v;});
+  if(curTab)renderTab(curTab);
+  const ls=document.getElementById('lang-sel');if(ls)ls.value=_lang;
+}
 const DEFAULT_EX=[
   /* ── PECHO ── */
   {id:'e1',name:'Press de banca',group:'Pecho',material:'Barra',videoUrl:'',alternatives:['Press con mancuernas','Flexiones','Press pectoral en máquina']},
@@ -956,6 +983,7 @@ function switchTab(tab){
   logEv('tab_view',{tab});
 }
 document.querySelectorAll('.nb').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+(()=>{const TAB_ORDER=['exercises','history','session','progress','settings'];let _sx=0,_sy=0;const wrap=document.getElementById('mc-wrap');wrap.addEventListener('touchstart',e=>{_sx=e.touches[0].clientX;_sy=e.touches[0].clientY;},{passive:true});wrap.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-_sx,dy=e.changedTouches[0].clientY-_sy;if(Math.abs(dx)<55||Math.abs(dy)>Math.abs(dx)*0.65)return;if(e.target.closest('.hist-card,.sex-card,select,input,textarea,[data-xi]'))return;const ci=TAB_ORDER.indexOf(curTab),ni=dx<0?ci+1:ci-1;if(ni>=0&&ni<TAB_ORDER.length)switchTab(TAB_ORDER[ni]);},{passive:true});})();
 function renderTab(tab){
   if(tab==='session')renderSession();
   else if(tab==='exercises')renderExTab();
@@ -976,7 +1004,7 @@ function launchApp(name){
   document.getElementById('hdr-user').textContent=shortName(name);
   document.getElementById('session-date').value=today();
   document.getElementById('set-name').value=name;
-  renderTab('session');initOneSignal();updateHowBar();
+  applyLang();initOneSignal();updateHowBar();
   // position pill on the initial tab (needs layout, so requestAnimationFrame)
   requestAnimationFrame(()=>movePill('session'));
 }
@@ -1120,8 +1148,8 @@ function renderExercises(filter){
   const groups=['all',...GROUPS.filter(g=>exercises.some(e=>e.group===g))];
   bar.innerHTML=groups.map(g=>`<button class="fchip ${g===exFilter?'c-lime':'c-muted'}" data-fg="${g}">${g==='all'?'Todos':g}</button>`).join('');
   bar.querySelectorAll('[data-fg]').forEach(b=>b.addEventListener('click',()=>renderExercises(b.dataset.fg)));
-  const q=exSearch.trim().toLowerCase();
-  const list=exercises.filter(e=>(exFilter==='all'||e.group===exFilter)&&(!q||e.name.toLowerCase().includes(q)));
+  const q=norm(exSearch.trim());
+  const list=exercises.filter(e=>(exFilter==='all'||e.group===exFilter)&&(!q||norm(e.name).includes(q)));
   if(!list.length){container.innerHTML=`<div class="empty"><div class="empty-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" stroke-width="1.4" stroke-linecap="round"><rect x="8" y="3" width="8" height="18" rx="2"/><line x1="3" y1="9" x2="8" y2="9"/><line x1="16" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="8" y2="15"/><line x1="16" y1="15" x2="21" y2="15"/></svg></div><div class="empty-t">Sin ejercicios</div><p class="empty-s">Pulsa "+ Nuevo" para añadir</p></div>`;return;}
   container.innerHTML=list.map(ex=>{
     const vurl=(ex.videoUrl&&safeUrl(ex.videoUrl))||`https://www.youtube.com/results?search_query=${encodeURIComponent(ex.name+' técnica')}`;
@@ -1240,7 +1268,7 @@ function showDayModal(routineId,dayId=null){
     return`<div style="margin-top:4px;"><label class="fl">Orden de ejercicios</label><div id="day-ord-list">${orderedSelected.map(eid=>`<div class="day-ord-item" data-eid="${eid}" style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--s2);border-radius:var(--r8);margin-bottom:4px;"><button class="drag-handle" style="background:none;border:none;cursor:grab;color:var(--t3);font-size:1.1rem;padding:0;flex-shrink:0;touch-action:none;">⠿</button><span style="flex:1;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(getExName(eid))}</span></div>`).join('')}</div></div>`;
   }
   function initOrdSort(){const el=document.getElementById('day-ord-list');if(!el||typeof Sortable==='undefined')return;Sortable.create(el,{handle:'.drag-handle',animation:150,ghostClass:'sortable-ghost',delay:150,delayOnTouchOnly:true,touchStartThreshold:3,onEnd:({oldIndex,newIndex})=>{if(oldIndex===newIndex)return;const[m]=orderedSelected.splice(oldIndex,1);orderedSelected.splice(newIndex,0,m);}});}
-  function buildList(){const q=exSearch.toLowerCase().trim();let filtered=grpFilter==='all'?exercises:exercises.filter(e=>e.group===grpFilter);if(q)filtered=filtered.filter(e=>e.name.toLowerCase().includes(q)||e.group.toLowerCase().includes(q));return filtered.length?filtered.map(ex=>`<div class="ex-pick" data-tog="${ex.id}"><div class="ex-chk${selected.has(ex.id)?' on':''}" id="chk-${ex.id}">${selected.has(ex.id)?'✓':''}</div><div><div style="font-weight:600;font-size:.9rem;">${esc(ex.name)}</div><div class="tsm tmut">${esc(ex.group)} · ${esc(ex.material)}</div></div></div>`).join(''):`<div style="padding:16px;text-align:center;color:var(--t3);font-size:.85rem;">Sin resultados</div>`;}
+  function buildList(){const q=norm(exSearch.trim());let filtered=grpFilter==='all'?exercises:exercises.filter(e=>e.group===grpFilter);if(q)filtered=filtered.filter(e=>norm(e.name).includes(q)||norm(e.group).includes(q));return filtered.length?filtered.map(ex=>`<div class="ex-pick" data-tog="${ex.id}"><div class="ex-chk${selected.has(ex.id)?' on':''}" id="chk-${ex.id}">${selected.has(ex.id)?'✓':''}</div><div><div style="font-weight:600;font-size:.9rem;">${esc(ex.name)}</div><div class="tsm tmut">${esc(ex.group)} · ${esc(ex.material)}</div></div></div>`).join(''):`<div style="padding:16px;text-align:center;color:var(--t3);font-size:.85rem;">Sin resultados</div>`;}
   openModal(`<div class="mh"><span class="mt">${day?'Editar día':'Nuevo día'}</span><button class="ico-btn" id="mc-x">✕</button></div>
     <div class="flex fc gap16">
       <div class="fg"><label class="fl">Nombre del día *</label><input id="day-n" type="text" value="${day?esc(day.name):''}" placeholder="Ej: Push, Día A, Lunes..." maxlength="40"></div>
@@ -1375,11 +1403,14 @@ function renderSession(){
   container.innerHTML=activeSession.exercises.map((se,xi)=>{
     const ex=getExById(se.exerciseId)||{name:se.exerciseName,group:'?',material:'',videoUrl:''};
     const isCardio=ex.group==='Cardio';
-    const isBW=ex.material==='Peso corporal'||se.noWeight;
+    const curMat=se.material||ex.material||'';
+    const isBW=(curMat==='Peso corporal')||se.noWeight;
     const vurl=(ex.videoUrl&&safeUrl(ex.videoUrl))||`https://www.youtube.com/results?search_query=${encodeURIComponent(se.exerciseName+' técnica')}`;
     const exBest=(!isCardio&&!se.noWeight)?getExAllTimeMax(se.exerciseId):null;
     const bestStr=exBest?.mw>0?`<div class="sex-best">Mejor: ${exBest.mw} kg</div>`:'';
-    const hdr=`<div class="sex-hdr"><button class="drag-handle" title="Mover">⠿</button><div class="sex-name">${esc(se.exerciseName)}${se.isSub?` <span class="sub-badge">Sust.</span>`:''}</div>${bestStr}<a href="${vurl}" target="_blank" rel="noopener" class="btn btn-g btn-sm" style="text-decoration:none;padding:6px 10px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;" title="Ver técnica"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg></a>${isCardio?'':`<button class="ico-btn" data-sub="${xi}" style="min-height:34px;width:34px;background:var(--s3);" title="Sustituir ejercicio"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L3 8m4-4 4 4"/><path d="M17 8v12m0 0 4-4m-4 4-4-4"/></svg></button>${isBW?`<div style="display:inline-flex;align-items:flex-start;gap:0;"><button class="btn btn-s btn-sm${se.noWeight?' on':''}" data-nw="${xi}" style="padding:6px 10px;min-height:34px;font-size:.75rem;" title="Sin peso (peso corporal)">PC</button><button class="ico-btn" data-info-pc style="background:none;border:none;cursor:pointer;color:var(--t3);font-size:.62rem;padding:2px 1px 0;line-height:1;min-height:0;width:auto;height:auto;" title="¿Qué es PC?">ⓘ</button></div>`:''}`}<button class="ico-btn" data-dex="${xi}" style="font-size:.8rem;">✕</button></div>`;
+    const matOpts=MATERIALS.map(m=>`<option value="${m}"${m===curMat?' selected':''}>${m}</option>`).join('');
+    const matSel=isCardio?'':`<select class="mat-sel" data-matxi="${xi}" style="background:var(--s3);border:1px solid var(--b);border-radius:var(--r8);padding:4px 6px;color:var(--t2);font-size:.72rem;font-family:var(--fb);outline:none;max-width:100px;cursor:pointer;">${matOpts}</select>`;
+    const hdr=`<div class="sex-hdr"><button class="drag-handle" title="Mover">⠿</button><div class="sex-name">${esc(se.exerciseName)}${se.isSub?` <span class="sub-badge">Sust.</span>`:''}</div>${bestStr}${matSel}<a href="${vurl}" target="_blank" rel="noopener" class="btn btn-g btn-sm" style="text-decoration:none;padding:6px 10px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;" title="Ver técnica"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg></a>${isCardio?'':`<button class="ico-btn" data-sub="${xi}" style="min-height:34px;width:34px;background:var(--s3);" title="Sustituir ejercicio"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L3 8m4-4 4 4"/><path d="M17 8v12m0 0 4-4m-4 4-4-4"/></svg></button>${isBW?`<div style="display:inline-flex;align-items:flex-start;gap:0;"><button class="btn btn-s btn-sm${se.noWeight?' on':''}" data-nw="${xi}" style="padding:6px 10px;min-height:34px;font-size:.75rem;" title="Sin peso (peso corporal)">PC</button><button class="ico-btn" data-info-pc style="background:none;border:none;cursor:pointer;color:var(--t3);font-size:.62rem;padding:2px 1px 0;line-height:1;min-height:0;width:auto;height:auto;" title="¿Qué es PC?">ⓘ</button></div>`:''}`}<button class="ico-btn" data-dex="${xi}" style="font-size:.8rem;">✕</button></div>`;
     if(isCardio){
       const t=se.sets[0]?.time||0;
       return`<div class="sex-card" data-xi="${xi}">${hdr}<div class="sex-body"${xi!==activeExIdx?' hidden':''}><div style="overflow-x:auto;"><table class="sets-tbl"><thead><tr><th>Duración</th></tr></thead><tbody><tr><td><div style="display:inline-flex;align-items:center;gap:2px;"><button class="step-btn" data-xi="${xi}" data-cdelta="-5">−5</button><input type="text" inputmode="numeric" class="set-inp cardio-t" value="${t||''}" placeholder="0" data-xi="${xi}" style="width:72px;text-align:center;" autocorrect="off"><button class="step-btn" data-xi="${xi}" data-cdelta="5">+5</button></div><span style="color:var(--t2);font-size:.8rem;margin-left:6px;">min</span></td></tr></tbody></table></div><div class="sex-add"><input type="text" placeholder="Notas..." id="snotes-${xi}" value="${esc(se.notes||'')}" style="${notesStyle}" autocorrect="off" spellcheck="false" /></div></div></div>`;
@@ -1396,6 +1427,7 @@ function renderSession(){
   container.querySelectorAll('[data-aset]').forEach(btn=>btn.addEventListener('click',e=>{const xi=+e.target.dataset.aset;activeSession.exercises[xi].sets.push({weight:0,reps:0,rir:null,notes:''});renderSession();}));
   container.querySelectorAll('[data-rpt]').forEach(btn=>btn.addEventListener('click',e=>{const[xi,si]=e.target.dataset.rpt.split('-').map(Number);activeSession.exercises[xi].sets.push({...activeSession.exercises[xi].sets[si]});renderSession();}));
   container.querySelectorAll('[data-rest-btn]').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();showRestBar();}));
+  container.querySelectorAll('.mat-sel').forEach(sel=>sel.addEventListener('change',e=>{const xi=+e.target.dataset.matxi;activeSession.exercises[xi].material=e.target.value;const isBW=e.target.value==='Peso corporal';if(isBW)activeSession.exercises[xi].noWeight=true;else if(activeSession.exercises[xi].noWeight&&e.target.value!=='Peso corporal')activeSession.exercises[xi].noWeight=false;renderSession();}));
   container.querySelectorAll('[data-dset]').forEach(btn=>btn.addEventListener('click',e=>{const[xi,si]=e.target.dataset.dset.split('-').map(Number);const ex=activeSession.exercises[xi];if(ex.sets.length===1){confirmAction(`¿Borrar "${ex.exerciseName}"? Es la única serie, se eliminará el ejercicio.`,()=>{activeSession.exercises.splice(xi,1);if(activeExIdx>=xi&&activeExIdx>0)activeExIdx--;activeExIdx=Math.min(activeExIdx,Math.max(0,activeSession.exercises.length-1));renderSession();});return;}ex.sets.splice(si,1);renderSession();}));
   container.querySelectorAll('[data-dex]').forEach(btn=>btn.addEventListener('click',e=>{const xi=+e.target.dataset.dex;const name=activeSession.exercises[xi]?.exerciseName||'este ejercicio';confirmAction(`¿Eliminar "${name}" del entreno?`,()=>{activeSession.exercises.splice(xi,1);if(activeExIdx>=xi&&activeExIdx>0)activeExIdx--;activeExIdx=Math.min(activeExIdx,Math.max(0,activeSession.exercises.length-1));renderSession();});}));
   container.querySelectorAll('[data-nw]').forEach(btn=>btn.addEventListener('click',e=>{const xi=+e.target.dataset.nw;activeSession.exercises[xi].noWeight=!activeSession.exercises[xi].noWeight;if(activeSession.exercises[xi].noWeight)activeSession.exercises[xi].sets.forEach(s=>s.weight=0);renderSession();}));
@@ -1430,7 +1462,7 @@ document.getElementById('btn-add-ex').addEventListener('click',()=>{
     <div class="fg mb12"><label class="fl">Filtrar grupo</label><select id="ae-grp"><option value="">Todos</option>${groups.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('')}</select></div>
     <div id="ae-list">${exercises.map(ex=>`<div style="display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--b);cursor:pointer;touch-action:manipulation;" data-aeid="${ex.id}"><div style="flex:1;"><div style="font-weight:600;font-size:.9rem;">${esc(ex.name)}</div><div class="tsm tmut">${esc(ex.group)} · ${esc(ex.material)}</div></div><span style="color:var(--t2);font-size:1rem;line-height:1;">›</span></div>`).join('')}</div>`);
   document.getElementById('mc-x').onclick=closeModal;
-  const filterList=()=>{const q=document.getElementById('ae-q').value.trim().toLowerCase();const grp=document.getElementById('ae-grp').value;document.querySelectorAll('[data-aeid]').forEach(item=>{const ex=getExById(item.dataset.aeid);const matchGrp=!grp||ex?.group===grp;const matchQ=!q||ex?.name.toLowerCase().includes(q);item.style.display=(matchGrp&&matchQ)?'flex':'none';});};
+  const filterList=()=>{const q=norm(document.getElementById('ae-q').value.trim());const grp=document.getElementById('ae-grp').value;document.querySelectorAll('[data-aeid]').forEach(item=>{const ex=getExById(item.dataset.aeid);const matchGrp=!grp||ex?.group===grp;const matchQ=!q||norm(ex?.name||'').includes(q);item.style.display=(matchGrp&&matchQ)?'flex':'none';});};
   document.getElementById('ae-grp').onchange=filterList;
   document.getElementById('ae-q').addEventListener('input',filterList);
   setTimeout(()=>document.getElementById('ae-q')?.focus(),80);
@@ -1797,7 +1829,7 @@ function showProgExPicker(){
     <div id="pex-list">${rowHTML(exercises)}</div>`);
   document.getElementById('mc-x').onclick=closeModal;
   const attachClicks=()=>document.getElementById('pex-list').querySelectorAll('[data-pex]').forEach(el=>el.addEventListener('click',()=>{setProgEx(el.dataset.pex);closeModal();}));
-  const filterList=()=>{const q=document.getElementById('pex-q').value.trim().toLowerCase();const grp=document.getElementById('pex-grp').value;filtered=exercises.filter(e=>{const mq=!q||e.name.toLowerCase().includes(q)||e.group.toLowerCase().includes(q);const mg=!grp||e.group===grp;return mq&&mg;});document.getElementById('pex-list').innerHTML=rowHTML(filtered);attachClicks();};
+  const filterList=()=>{const q=norm(document.getElementById('pex-q').value.trim());const grp=document.getElementById('pex-grp').value;filtered=exercises.filter(e=>{const mq=!q||norm(e.name).includes(q)||norm(e.group).includes(q);const mg=!grp||e.group===grp;return mq&&mg;});document.getElementById('pex-list').innerHTML=rowHTML(filtered);attachClicks();};
   document.getElementById('pex-grp').onchange=filterList;
   document.getElementById('pex-q').addEventListener('input',filterList);
   setTimeout(()=>document.getElementById('pex-q')?.focus(),80);
@@ -1926,6 +1958,8 @@ document.getElementById('btn-export-rt-prog').addEventListener('click',()=>{
 function renderSettings(){
   document.getElementById('set-name').value=getUser();
   const t=getTheme();document.querySelectorAll('.theme-btn').forEach(b=>b.classList.toggle('on',b.dataset.th===t));
+  const langSel=document.getElementById('lang-sel');
+  if(langSel){langSel.value=_lang;if(!langSel._init){langSel._init=true;langSel.onchange=()=>setLang(langSel.value);}}
   checkIOSPWA();refreshNotifStatus();
   const emailEl=document.getElementById('set-email');if(emailEl&&auth.currentUser)emailEl.textContent=auth.currentUser.email;
   const reloadBtn=document.getElementById('btn-reload-cloud');
