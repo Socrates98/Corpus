@@ -1010,7 +1010,7 @@ function launchApp(name){
   document.getElementById('session-date').value=today();
   document.getElementById('set-name').value=name;
   applyLang();initOneSignal();updateHowBar();
-  // position pill on the initial tab (needs layout, so requestAnimationFrame)
+  if(loadSessDraft())toast('Entreno recuperado','a');
   requestAnimationFrame(()=>movePill('session'));
 }
 function hideSplash(){
@@ -1337,6 +1337,11 @@ document.getElementById('btn-load-routine').addEventListener('click',()=>{
 let activeSession={exercises:[]};
 let activeExIdx=0;
 let _sessStart=0;
+const SESS_DRAFT_KEY='corpus_sess_draft';
+const SESS_MAX_AGE=60*60*1000; // 1h
+function saveSessDraft(){if(!activeSession.exercises.length)return;S.set(SESS_DRAFT_KEY,{s:activeSession,i:activeExIdx,t:_sessStart,ts:Date.now()});}
+function clearSessDraft(){S.set(SESS_DRAFT_KEY,null);}
+function loadSessDraft(){const d=S.get(SESS_DRAFT_KEY);if(!d||!d.s?.exercises?.length)return false;if(Date.now()-d.ts>SESS_MAX_AGE){clearSessDraft();return false;}activeSession=d.s;activeExIdx=d.i||0;_sessStart=d.t||Date.now();return true;}
 const rpShown=new Map();
 const _sessNewPRs=new Set();
 function getExAllTimeMax(exId){const ex=getExById(exId);let mw=0,m1=0;getSess().forEach(s=>{const se=s.exercises.find(e=>e.exerciseId===exId||e.exerciseName===ex?.name);if(!se)return;se.sets.forEach(st=>{mw=Math.max(mw,st.weight||0);m1=Math.max(m1,calc1RM(st.weight||0,st.reps||0));});});return{mw,m1};}
@@ -1401,6 +1406,7 @@ function renderSession(){
     container.innerHTML=`<div class="empty"><div class="empty-icon" style="opacity:.15;filter:blur(2px);"><img src="assets/icon-192.png" style="width:72px;height:72px;border-radius:22px;object-fit:cover;display:block;margin:0 auto;"></div><div class="empty-t">Sin ejercicios</div><p class="empty-s">Pulsa <strong>+ Ejercicio</strong> o carga una rutina</p></div><p style="font-style:italic;font-size:.82rem;color:var(--t2);text-align:center;padding:0 24px 24px;line-height:1.55;">${dailyTip()}</p>`;
     container.style.paddingBottom='0';footer.hidden=true;return;
   }
+  saveSessDraft();
   footer.hidden=false;
   requestAnimationFrame(()=>{if(footer&&container)container.style.paddingBottom=(footer.offsetHeight+8)+'px';});
   const showRIR=getShowRIR();
@@ -1516,7 +1522,7 @@ function flushAndSave(){
     document.getElementById('summ-save').onclick=()=>{
       closeModal();
       const sessions=getSess();sessions.unshift(sessObj);setSess(sessions);
-      activeSession={exercises:[]};activeExIdx=0;_sessStart=0;_sessNewPRs.clear();rpShown.clear();stopRest();
+      activeSession={exercises:[]};activeExIdx=0;_sessStart=0;_sessNewPRs.clear();rpShown.clear();stopRest();clearSessDraft();
       document.getElementById('session-date').value=today();
       if(!S.get(HOW_KEY))S.set(HOW_KEY,'1');
       if(getVibrate())navigator.vibrate?.([30,20,30,20,60]);
@@ -1545,7 +1551,7 @@ const _saveBtn=document.getElementById('btn-save-sess');
 _saveBtn.addEventListener('click',flushAndSave);
 _saveBtn.addEventListener('touchend',e=>{e.preventDefault();flushAndSave();});
 document.getElementById('btn-discard-sess').addEventListener('click',()=>{
-  confirmAction('¿Descartar el entreno actual? Se perderán todos los ejercicios y series.',()=>{activeSession={exercises:[]};activeExIdx=0;_sessStart=0;_sessNewPRs.clear();rpShown.clear();stopRest();document.getElementById('session-date').value='';renderSessDateLabel();renderSession();toast('Entreno descartado');});
+  confirmAction('¿Descartar el entreno actual? Se perderán todos los ejercicios y series.',()=>{activeSession={exercises:[]};activeExIdx=0;_sessStart=0;_sessNewPRs.clear();rpShown.clear();stopRest();clearSessDraft();document.getElementById('session-date').value='';renderSessDateLabel();renderSession();toast('Entreno descartado');});
 });
 /* ═══ REST TIMER ═══ */
 let _restT=null,_restLeft=0,_restTotal=120,_restEndTs=0;
