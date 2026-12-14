@@ -1480,8 +1480,8 @@ function showSubModal(xi){
   const curMat=se.material||ex?.material||MATERIALS[0];
   const matOptsHtml=MATERIALS.map(m=>`<option value="${m}"${m===curMat?' selected':''}>${tm(m)}</option>`).join('');
   openModal(`<div class="mh"><span class="mt">Ejercicio</span><button class="ico-btn" id="mc-x">✕</button></div>
-    <div style="margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--b);">
-      <label class="fl" style="margin-bottom:6px;">Material</label>
+    <div style="margin-bottom:14px;padding:4px 0 14px;border-bottom:1px solid var(--b);">
+      <label class="fl" style="display:block;margin-bottom:8px;">Material</label>
       <select id="sub-mat-sel" style="width:100%;background:var(--s2);border:1px solid var(--b);border-radius:var(--r8);padding:9px 12px;color:var(--t);font-size:.9rem;font-family:var(--fb);outline:none;cursor:pointer;">${matOptsHtml}</select>
     </div>
     <p class="tsm tmut mb12">${src||'Sin alternativas disponibles'}</p>
@@ -1655,9 +1655,18 @@ if(window.visualViewport){
         wrap.style.paddingBottom='';
       }
     }
-    // Modal: ajustar margin-bottom para que el contenido suba sobre el teclado
+    // Modal: cuando el teclado abre, limitar max-height al viewport visible
     const mbox=document.querySelector('#mo.on .m-box');
-    if(mbox)mbox.style.marginBottom=isKb?kbH+'px':'';
+    if(mbox){
+      if(isKb){
+        mbox.style.maxHeight=(vv.height-24)+'px';
+        mbox.style.marginBottom='';
+        setTimeout(()=>{const el=document.activeElement;if(el&&el.matches('input,textarea,select'))el.scrollIntoView({block:'nearest',behavior:'smooth'});},80);
+      } else {
+        mbox.style.maxHeight='';
+        mbox.style.marginBottom='';
+      }
+    }
   });
 }
 // Scroll al input al hacer focus (teclado ya abierto o en modal)
@@ -2092,10 +2101,7 @@ if(window.visualViewport){
   window.visualViewport.addEventListener('resize',()=>{
     // Shrink #app to visual viewport so body never scrolls when keyboard opens
     document.getElementById('app').style.height=window.visualViewport.height+'px';
-    // Push open modal up when keyboard covers bottom
-    const mb=document.querySelector('.m-box');if(!mb)return;
-    const offset=Math.max(0,window.innerHeight-window.visualViewport.height-window.visualViewport.offsetTop);
-    mb.style.marginBottom=offset?offset+'px':'';
+    // Modal handled by the main visualViewport handler above
   });
 }
 document.addEventListener('DOMContentLoaded',()=>{document.getElementById('session-date').value=today();boot();});
