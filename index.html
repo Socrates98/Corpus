@@ -1008,7 +1008,7 @@ function launchApp(name){
   document.getElementById('session-date').value=today();
   document.getElementById('set-name').value=name;
   applyLang();initOneSignal();updateHowBar();
-  if(loadSessDraft())toast('Entreno recuperado','a');
+  if(loadSessDraft()){toast('Entreno recuperado','a');logEv('session_draft_restored',{exercises:activeSession.exercises.length});}
   requestAnimationFrame(()=>movePill('session'));
 }
 function hideSplash(){
@@ -1128,6 +1128,7 @@ function boot(){
       const name=getUser()||user.displayName||user.email.split('@')[0];
       if(!getUser()){_noSync=true;S.set('gym_user',name);_noSync=false;}
       document.getElementById('app').hidden=false;
+      logEv('app_open',{method:user.providerData?.[0]?.providerId||'unknown'});
       launchApp(name);
     }else{
       if(!document.getElementById('app').hidden)return;
@@ -1191,7 +1192,7 @@ function showExModal(id=null){
     const exercises=getEx()||DEFAULT_EX;
     if(ex){const idx=exercises.findIndex(e=>e.id===id);if(idx!==-1)exercises[idx]={...exercises[idx],name,group,material,videoUrl,alternatives:alts};}
     else exercises.push({id:uid(),name,group,material,videoUrl,alternatives:alts});
-    setEx(exercises);closeModal();renderExercises();toast(ex?'Ejercicio actualizado':'Ejercicio añadido','ok');
+    setEx(exercises);closeModal();logEv(ex?'exercise_updated':'exercise_created',{name,group,material});renderExercises();toast(ex?'Ejercicio actualizado':'Ejercicio añadido','ok');
   };
   const delBtn=document.getElementById('ei-del');if(delBtn)delBtn.onclick=()=>confirmAction(`¿Borrar "${ex.name}"?`,()=>{deleteEx(id);closeModal();});
 }
@@ -1240,14 +1241,14 @@ function renderRoutines(){
   container.querySelectorAll('[data-eday]').forEach(b=>b.addEventListener('click',()=>{const[rid,did]=b.dataset.eday.split('|');showDayModal(rid,did);}));
   container.querySelectorAll('[data-dday]').forEach(b=>b.addEventListener('click',()=>{const[rid,did]=b.dataset.dday.split('|');const r=getRoutines().find(r=>r.id===rid);const d=r?.days.find(d=>d.id===did);confirmAction(`¿Borrar "${d?.name}"?`,()=>{const rs=getRoutines();const ri=rs.findIndex(r=>r.id===rid);if(ri!==-1)rs[ri].days=rs[ri].days.filter(d=>d.id!==did);setRoutines(rs);renderRoutines();toast('Día eliminado');});}));
 }
-document.getElementById('btn-new-routine').addEventListener('click',()=>{
+document.getElementById('btn-new-routine').addEventListener('click',()=>{logEv('modal_open',{modal:'new_routine'});
   openModal(`<div class="mh"><span class="mt">Nueva rutina</span><button class="ico-btn" id="mc-x">✕</button></div>
     <div class="flex fc gap16"><div class="fg"><label class="fl">Nombre *</label><input id="rt-n" type="text" placeholder="Ej: Push Pull Legs" maxlength="40"></div><button class="btn btn-p btn-full" id="rt-save" style="font-family:var(--ff);font-weight:700;">Crear rutina</button></div>`);
   document.getElementById('mc-x').onclick=closeModal;
   document.getElementById('rt-save').onclick=()=>{
     const name=document.getElementById('rt-n').value.trim();if(!name){document.getElementById('rt-n').focus();return;}
     const rs=getRoutines();const newR={id:uid(),name,days:[]};rs.push(newR);setRoutines(rs);
-    closeModal();renderRoutines();toast('Rutina creada','a');if(getVibrate())navigator.vibrate?.([20,10,20]);
+    logEv('routine_created');closeModal();renderRoutines();toast('Rutina creada','a');if(getVibrate())navigator.vibrate?.([20,10,20]);
     setTimeout(()=>{const el=document.getElementById('rdays-'+newR.id);const arr=document.querySelector(`[data-arr="${newR.id}"]`);if(el){el.hidden=false;if(arr)arr.style.transform='rotate(180deg)';}},60);
   };
   setTimeout(()=>document.getElementById('rt-n')?.focus(),80);
@@ -1257,7 +1258,7 @@ function showEditRoutineModal(rid){
   openModal(`<div class="mh"><span class="mt">Editar rutina</span><button class="ico-btn" id="mc-x">✕</button></div>
     <div class="flex fc gap16"><div class="fg"><label class="fl">Nombre *</label><input id="rt-n" type="text" value="${esc(r.name)}" maxlength="40"></div><button class="btn btn-p btn-full" id="rt-save" style="font-family:var(--ff);font-weight:700;">Guardar</button></div>`);
   document.getElementById('mc-x').onclick=closeModal;
-  document.getElementById('rt-save').onclick=()=>{const name=document.getElementById('rt-n').value.trim();if(!name)return;const rs=getRoutines();const idx=rs.findIndex(r=>r.id===rid);if(idx!==-1)rs[idx].name=name;setRoutines(rs);closeModal();renderRoutines();toast('Rutina actualizada','ok');};
+  document.getElementById('rt-save').onclick=()=>{const name=document.getElementById('rt-n').value.trim();if(!name)return;const rs=getRoutines();const idx=rs.findIndex(r=>r.id===rid);if(idx!==-1)rs[idx].name=name;setRoutines(rs);closeModal();logEv('routine_updated');renderRoutines();toast('Rutina actualizada','ok');};
 }
 function showDayModal(routineId,dayId=null){
   const rs=getRoutines();const routine=rs.find(r=>r.id===routineId);if(!routine)return;
@@ -1298,7 +1299,7 @@ function showDayModal(routineId,dayId=null){
     const rs2=getRoutines();const ri=rs2.findIndex(r=>r.id===routineId);if(ri===-1)return;
     if(day){const di=rs2[ri].days.findIndex(d=>d.id===dayId);if(di!==-1)rs2[ri].days[di]={...rs2[ri].days[di],name,exerciseIds:orderedIds};}
     else rs2[ri].days.push({id:uid(),name,exerciseIds:orderedIds});
-    setRoutines(rs2);closeModal();renderRoutines();toast(day?'Día actualizado':'Día añadido','ok');
+    setRoutines(rs2);closeModal();logEv(day?'routine_day_updated':'routine_day_created');renderRoutines();toast(day?'Día actualizado':'Día añadido','ok');
     setTimeout(()=>{const el=document.getElementById('rdays-'+routineId);if(el)el.hidden=false;},60);
   };
 }
@@ -1316,9 +1317,11 @@ function loadRoutineDay(routineId,dayId){
     activeSession.exercises=[];activeExIdx=0;_sessStart=Date.now();const _seen=new Set();
     d.exerciseIds.forEach(exId=>{if(_seen.has(exId))return;_seen.add(exId);const ex=getExById(exId);if(!ex)return;activeSession.exercises.push({exerciseId:exId,exerciseName:ex.name,sets:getLastSets(exId),isSub:false,origId:null,notes:'',});});
     switchTab('session');toast(`"${r.name} — ${d.name}" cargado`,'a');
+    logEv('routine_loaded',{routine:r.name,day:d.name,exercises:activeSession.exercises.length});
   });
 }
 document.getElementById('btn-load-routine').addEventListener('click',()=>{
+  logEv('modal_open',{modal:'load_routine'});
   const routines=getRoutines();if(!routines.length){
     openModal(`<div class="mh"><span class="mt">Sin rutinas</span><button class="ico-btn" id="mc-x">✕</button></div><p style="font-size:.95rem;line-height:1.6;margin-bottom:22px;">Todavía no tienes ninguna rutina. Créala en <strong>Ejercicios → Rutinas</strong> y luego podrás cargarla aquí.</p><button class="btn btn-p btn-full" id="go-rt">Ir a Rutinas →</button>`);
     document.getElementById('mc-x').onclick=closeModal;
@@ -1351,12 +1354,12 @@ function checkRP(xi,si){
   let isPR=false;
   if(s.weight>0&&s.weight>best.mw&&s.weight>prevW){
     rpShown.set(se.exerciseId,s.weight);toast('🏆 Nuevo RP · '+se.exerciseName,'a');
-    isPR=true;_sessNewPRs.add(se.exerciseName);
+    isPR=true;_sessNewPRs.add(se.exerciseName);logEv('pr_beaten',{exercise:se.exerciseName,weight:s.weight,type:'weight'});
   } else {
     const cur1rm=calc1RM(s.weight||0,s.reps||0);
     if(cur1rm>0&&cur1rm>best.m1&&!rpShown.has(se.exerciseId+'_1')){
       rpShown.set(se.exerciseId+'_1',cur1rm);toast('🏆 Mejor 1RM est. · '+se.exerciseName,'a');
-      isPR=true;_sessNewPRs.add(se.exerciseName);
+      isPR=true;_sessNewPRs.add(se.exerciseName);logEv('pr_beaten',{exercise:se.exerciseName,estimated_1rm:Math.round(cur1rm),type:'1rm'});
     }
   }
   const row=document.getElementById(`sr-${xi}-${si}`);
@@ -1463,7 +1466,7 @@ function renderSession(){
   if(typeof updateHowBar==='function')updateHowBar();
 }
 document.getElementById('btn-add-ex').addEventListener('click',()=>{
-  stopRest();
+  logEv('modal_open',{modal:'add_exercise'});stopRest();
   const exercises=getEx()||DEFAULT_EX;const groups=[...new Set(exercises.map(e=>e.group))];
   openModal(`<div class="mh"><span class="mt">Añadir ejercicio</span><button class="ico-btn" id="mc-x">✕</button></div>
     <input id="ae-q" type="search" placeholder="🔍 Buscar..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" style="width:100%;margin-bottom:10px;background:var(--s3);border:1px solid var(--b);border-radius:var(--r8);padding:9px 12px;color:var(--t);font-size:.95rem;font-family:var(--fb);outline:none;">
@@ -1477,6 +1480,7 @@ document.getElementById('btn-add-ex').addEventListener('click',()=>{
   document.querySelectorAll('[data-aeid]').forEach(item=>item.addEventListener('click',()=>{const ex=getExById(item.dataset.aeid);if(!ex)return;if(activeSession.exercises.some(e=>e.exerciseId===ex.id||e.exerciseName.toLowerCase()===ex.name.toLowerCase())){toast(`"${ex.name}" ya está en el entreno`,'err');return;}const isCardio=ex.group==='Cardio';if(!_sessStart)_sessStart=Date.now();activeSession.exercises.unshift({exerciseId:ex.id,exerciseName:ex.name,sets:isCardio?[{time:0,notes:''}]:[{weight:0,reps:0,notes:''}],isSub:false,origId:null,notes:''});activeExIdx=0;closeModal();renderSession();document.getElementById('sess-list').scrollTop=0;toast(`${ex.name} añadido`,'ok');logEv('exercise_added',{name:ex.name,group:ex.group});}));
 });
 function showSubModal(xi){
+  logEv('modal_open',{modal:'substitute_exercise'});
   const se=activeSession.exercises[xi];const ex=getExById(se.exerciseId);const exercises=getEx()||DEFAULT_EX;
   let opts=[],src='';
   if(ex?.alternatives?.length){src='Alternativas guardadas';opts=ex.alternatives.map(n=>{const f=getExByName(n);return{name:n,group:f?.group||ex?.group||'',material:f?.material||'',id:f?.id||null};});}
@@ -1492,7 +1496,7 @@ function showSubModal(xi){
     <div>${opts.length?opts.map(o=>`<div style="display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--b);cursor:pointer;touch-action:manipulation;" data-sn="${esc(o.name)}" data-sid="${o.id||''}"><div style="flex:1;"><div style="font-weight:600;font-size:.9rem;">${esc(o.name)}</div><div class="tsm tmut">${esc(o.group)}${o.material?' · '+esc(o.material):''}</div></div><span style="color:var(--t3);font-size:.8rem;">→</span></div>`).join(''):'<div class="empty" style="padding:24px 0;"><p class="empty-s">Añade alternativas al ejercicio para verlas aquí.</p></div>'}</div>`);
   document.getElementById('mc-x').onclick=closeModal;
   document.getElementById('sub-mat-sel').addEventListener('change',e=>{const m=e.target.value;activeSession.exercises[xi].material=m;const isBW=m==='Peso corporal';if(isBW)activeSession.exercises[xi].noWeight=true;else if(activeSession.exercises[xi].noWeight)activeSession.exercises[xi].noWeight=false;renderSession();});
-  document.querySelectorAll('[data-sn]').forEach(item=>item.addEventListener('click',()=>{const name=item.dataset.sn,sid=item.dataset.sid;const dup=activeSession.exercises.some((e,i)=>i!==xi&&(e.exerciseId===sid||(sid&&e.exerciseName.toLowerCase()===name.toLowerCase())||(!sid&&e.exerciseName.toLowerCase()===name.toLowerCase())));if(dup){toast(`"${name}" ya está en el entreno`,'err');return;}activeSession.exercises[xi]={...activeSession.exercises[xi],exerciseId:sid||uid(),exerciseName:name,isSub:true,origId:se.exerciseId};closeModal();renderSession();toast(`Sustituido por: ${name}`,'ok');}));
+  document.querySelectorAll('[data-sn]').forEach(item=>item.addEventListener('click',()=>{const name=item.dataset.sn,sid=item.dataset.sid;const dup=activeSession.exercises.some((e,i)=>i!==xi&&(e.exerciseId===sid||(sid&&e.exerciseName.toLowerCase()===name.toLowerCase())||(!sid&&e.exerciseName.toLowerCase()===name.toLowerCase())));if(dup){toast(`"${name}" ya está en el entreno`,'err');return;}const oldName=activeSession.exercises[xi].exerciseName;activeSession.exercises[xi]={...activeSession.exercises[xi],exerciseId:sid||uid(),exerciseName:name,isSub:true,origId:se.exerciseId};logEv('exercise_substituted',{from:oldName,to:name});closeModal();renderSession();toast(`Sustituido por: ${name}`,'ok');}));
 }
 function flushAndSave(){
   try{
@@ -1510,6 +1514,7 @@ function flushAndSave(){
     const prs=[..._sessNewPRs];
     const statItem=(label,val)=>`<div style="flex:1;min-width:0;background:var(--s2);border-radius:var(--r12);padding:14px 12px;text-align:center;"><div style="font-size:1.3rem;font-weight:700;font-family:var(--ff);">${val}</div><div style="font-size:.7rem;color:var(--t3);margin-top:3px;">${label}</div></div>`;
     const prsHtml=prs.length?`<div style="margin-top:16px;padding:12px 14px;background:rgba(201,247,49,.08);border:1px solid rgba(201,247,49,.2);border-radius:var(--r12);"><div style="font-size:.7rem;font-weight:700;color:var(--a);letter-spacing:.08em;margin-bottom:8px;">RÉCORDS PERSONALES 🏆</div>${prs.map(n=>`<div style="font-size:.88rem;color:var(--t);padding:3px 0;">· ${esc(n)}</div>`).join('')}</div>`:'';
+    logEv('modal_open',{modal:'session_summary',exercises:totalEx,sets:totalSets,duration_min:dur,prs:prs.length});
     openModal(`<div class="mh"><span class="mt">Resumen de sesión</span><button class="ico-btn" id="mc-x">✕</button></div>
       <div style="display:flex;gap:8px;margin-bottom:4px;">
         ${statItem('Ejercicios',totalEx)}${statItem('Series',totalSets)}${dur>0?statItem('Duración',dur+' min'):''}
@@ -1524,7 +1529,7 @@ function flushAndSave(){
       document.getElementById('session-date').value=today();
       if(!S.get(HOW_KEY))S.set(HOW_KEY,'1');
       if(getVibrate())navigator.vibrate?.([30,20,30,20,60]);
-      renderSession();toast('Sesión guardada','a');logEv('session_saved',{exercises:totalEx});updateHowBar();
+      renderSession();toast('Sesión guardada','a');logEv('session_saved',{exercises:totalEx,sets:totalSets,duration_min:dur,prs:prs.length});updateHowBar();
       setTimeout(()=>switchTab('history'),900);
     };
   }catch(e){console.error('Save:',e);toast('Error al guardar: '+e.message,'err');}
@@ -1549,7 +1554,10 @@ const _saveBtn=document.getElementById('btn-save-sess');
 _saveBtn.addEventListener('click',flushAndSave);
 _saveBtn.addEventListener('touchend',e=>{e.preventDefault();flushAndSave();});
 document.getElementById('btn-discard-sess').addEventListener('click',()=>{
-  confirmAction('¿Descartar el entreno actual? Se perderán todos los ejercicios y series.',()=>{activeSession={exercises:[]};activeExIdx=0;_sessStart=0;_sessNewPRs.clear();rpShown.clear();stopRest();clearSessDraft();document.getElementById('session-date').value='';renderSessDateLabel();renderSession();toast('Entreno descartado');});
+  confirmAction('¿Descartar el entreno actual? Se perderán todos los ejercicios y series.',()=>{
+    logEv('session_discarded',{exercises:activeSession.exercises.length});
+    activeSession={exercises:[]};activeExIdx=0;_sessStart=0;_sessNewPRs.clear();rpShown.clear();stopRest();clearSessDraft();document.getElementById('session-date').value='';renderSessDateLabel();renderSession();toast('Entreno descartado');
+  });
 });
 /* ═══ REST TIMER ═══ */
 let _restT=null,_restLeft=0,_restTotal=120,_restEndTs=0;
@@ -1575,6 +1583,7 @@ function showRestBar(){
 }
 function startRest(sec){
   sec=sec!==undefined?sec:+(S.get('gym_rest_time')||120);
+  logEv('rest_timer_started',{seconds:sec});
   S.set('gym_rest_time',sec);
   _restTotal=sec;_restLeft=sec;
   _restEndTs=Date.now()+sec*1000;
@@ -1737,7 +1746,7 @@ function howModalHtml(){
     <button class="btn btn-p btn-full" id="btn-how-close" style="font-family:var(--ff);font-weight:700;font-size:1rem;min-height:50px;">¡Entendido!</button>
   </div>`;
 }
-function openHowModal(){openModal(howModalHtml());document.getElementById('mc-x').onclick=closeModal;document.getElementById('btn-how-close').onclick=closeModal;}
+function openHowModal(){logEv('modal_open',{modal:'how_to_use'});openModal(howModalHtml());document.getElementById('mc-x').onclick=closeModal;document.getElementById('btn-how-close').onclick=closeModal;}
 function updateHowBar(){
   const bar=document.getElementById('how-bar');
   if(!bar)return;
@@ -1806,6 +1815,7 @@ function viewSession(id){
 }
 
 document.getElementById('btn-add-past').addEventListener('click',()=>{
+  logEv('modal_open',{modal:'add_past_session'});
   openModal(`<div class="mh"><span class="mt">Registrar sesión pasada</span><button class="ico-btn" id="mc-x">✕</button></div>
     <div class="flex fc gap16" style="padding-top:4px;">
       <div class="fg"><label class="fl">Fecha</label><input type="date" id="past-date" max="${today()}" value="${today()}" style="width:100%;"></div>
@@ -1999,7 +2009,7 @@ function renderSettings(){
     }finally{reloadBtn.disabled=false;reloadBtn.textContent='↻ Recargar nube';}
   };}
   const soBtn=document.getElementById('btn-signout');
-  if(soBtn&&!soBtn._init){soBtn._init=true;soBtn.onclick=()=>confirmAction('¿Cerrar sesión? Tus datos están guardados en la nube.',async()=>{
+  if(soBtn&&!soBtn._init){soBtn._init=true;soBtn.onclick=()=>confirmAction('¿Cerrar sesión? Tus datos están guardados en la nube.',async()=>{logEv('sign_out');
     // Flush DOM → memory, then force immediate sync to Firestore before clearing anything
     flushInputsToSession();
     clearTimeout(_syncTimer);
