@@ -1393,8 +1393,12 @@ const GYM_TIPS=[
 function dailyTip(){return GYM_TIPS[Math.floor(Date.now()/86400000)%GYM_TIPS.length];}
 function expandCard(xi){
   const container=document.getElementById('sess-list');if(!container)return;
-  if(xi===activeExIdx)return;
   const prev=container.querySelector(`.sex-card[data-xi="${activeExIdx}"] .sex-body`);
+  if(xi===activeExIdx){
+    // Toggle: cerrar si ya esta abierto
+    if(prev&&!prev.hidden){prev.hidden=true;activeExIdx=-1;}
+    return;
+  }
   if(prev)prev.hidden=true;
   const next=container.querySelector(`.sex-card[data-xi="${xi}"] .sex-body`);
   if(next)next.hidden=false;
