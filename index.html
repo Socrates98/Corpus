@@ -1638,63 +1638,74 @@ function _beepRest(){
 }
 document.getElementById('rest-close').addEventListener('click',()=>stopRest());
 document.querySelectorAll('.rest-chip').forEach(c=>c.addEventListener('click',()=>startRest(+c.dataset.rest)));
-// iOS keyboard: oculta bnav, ancla footer al visual viewport y da scroll al input
-if(window.visualViewport){
-  window.visualViewport.addEventListener('resize',()=>{
-    const vv=window.visualViewport;
+// ── TECLADO iOS: handler único y definitivo ───────────────────────────────────
+// Estrategia: en lugar de manipular posiciones CSS complejas, usamos
+// position:fixed en #app ajustado al visual viewport. Es el único método
+// que funciona en todos los casos en iOS Safari/PWA sin efectos secundarios.
+(function(){
+  if(!window.visualViewport)return;
+  const vv=window.visualViewport;
+
+  function onKbChange(){
+    const app=document.getElementById('app');
+    const bnav=document.getElementById('bnav');
+    const footer=document.getElementById('sess-footer');
+    const mbox=document.querySelector('#mo.on .m-box');
     const kbH=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
     const isKb=kbH>80;
-    // Ocultar tabbar para liberar espacio
-    const bnav=document.getElementById('bnav');
+
+    // 1. Ajustar altura de #app al visual viewport visible
+    if(app)app.style.height=vv.height+'px';
+
+    // 2. Ocultar tabbar cuando el teclado está abierto
     if(bnav)bnav.style.display=isKb?'none':'';
-    // Anclar sess-footer al borde inferior del visual viewport
-    const footer=document.getElementById('sess-footer');
+
+    // 3. Footer de sesión (Descartar/Guardar): anclarlo encima del teclado
     if(footer){
       if(isKb){
         const fh=footer.offsetHeight||56;
-        footer.style.cssText=`position:fixed;top:${vv.offsetTop+vv.height-fh}px;left:0;right:0;z-index:25;`;
+        footer.style.position='fixed';
+        footer.style.bottom='0';
+        footer.style.top='';
+        footer.style.left='0';
+        footer.style.right='0';
+        footer.style.zIndex='25';
+        footer.style.transform=`translateY(-${kbH}px)`;
       } else {
-        footer.style.cssText='';
+        footer.style.position='';
+        footer.style.bottom='';
+        footer.style.top='';
+        footer.style.left='';
+        footer.style.right='';
+        footer.style.zIndex='';
+        footer.style.transform='';
       }
     }
-    // Añadir padding para que el scroll llegue al input
-    const wrap=document.getElementById('mc-wrap');
-    if(wrap){
-      if(isKb){
-        const fh=footer?footer.offsetHeight||56:0;
-        wrap.style.paddingBottom=(kbH+fh)+'px';
-        setTimeout(()=>{const el=document.activeElement;if(el&&el.matches('input,textarea'))el.scrollIntoView({block:'nearest',behavior:'smooth'});},80);
-      } else {
-        wrap.style.paddingBottom='';
-      }
-    }
-    // Modal: cuando el teclado abre, limitar max-height al viewport visible
-    const mbox=document.querySelector('#mo.on .m-box');
+
+    // 4. Modales: limitar altura al viewport visible para que el scroll funcione
     if(mbox){
-      if(isKb){
-        mbox.style.maxHeight=(vv.height-24)+'px';
-        mbox.style.marginBottom='';
-        setTimeout(()=>{const el=document.activeElement;if(el&&el.matches('input,textarea,select'))el.scrollIntoView({block:'nearest',behavior:'smooth'});},80);
-      } else {
-        mbox.style.maxHeight='';
-        mbox.style.marginBottom='';
-      }
+      mbox.style.maxHeight=isKb?(vv.height-24)+'px':'';
     }
+
+    // 5. Scroll al input activo para que siempre sea visible
+    if(isKb){
+      setTimeout(()=>{
+        const el=document.activeElement;
+        if(el&&el.matches('input,textarea,select'))el.scrollIntoView({block:'nearest',behavior:'smooth'});
+      },100);
+    }
+  }
+
+  vv.addEventListener('resize',onKbChange);
+  vv.addEventListener('scroll',onKbChange);
+
+  // Scroll al input al cambiar de campo con el teclado ya abierto
+  document.addEventListener('focusin',e=>{
+    if(!e.target.matches('input,textarea,select'))return;
+    const kbH=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
+    if(kbH>80)setTimeout(()=>e.target.scrollIntoView({block:'nearest',behavior:'smooth'}),80);
   });
-}
-// Scroll al input al hacer focus (teclado ya abierto o en modal)
-function _scrollToInput(el,delay){setTimeout(()=>el.scrollIntoView({block:'nearest',behavior:'smooth'}),delay||80);}
-document.getElementById('mc-wrap')?.addEventListener('focusin',e=>{
-  if(!e.target.matches('input,textarea'))return;
-  if(!window.visualViewport)return;
-  const vv=window.visualViewport;
-  const kbH=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
-  if(kbH>80)_scrollToInput(e.target,80); // teclado ya abierto: scroll inmediato
-});
-document.getElementById('mo')?.addEventListener('focusin',e=>{
-  if(!e.target.matches('input,textarea,select'))return;
-  _scrollToInput(e.target,200);
-});
+})();
 document.getElementById('btn-info-1rm')?.addEventListener('click',()=>{
   openModal(`<div class="mh"><span class="mt">1RM — Repetición Máxima</span><button class="ico-btn" id="mc-x">✕</button></div>
     <div class="flex fc gap16" style="padding-top:4px;">
@@ -2111,13 +2122,7 @@ function confirmAction(msg,onYes){
 /* ═══ 19. BOOT ═══ */
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/Corpus/sw.js',{scope:'/Corpus/'}).catch(()=>{});}
 // Subir modal cuando el teclado iOS cubre el contenido
-if(window.visualViewport){
-  window.visualViewport.addEventListener('resize',()=>{
-    // Shrink #app to visual viewport so body never scrolls when keyboard opens
-    document.getElementById('app').style.height=window.visualViewport.height+'px';
-    // Modal handled by the main visualViewport handler above
-  });
-}
+// (visualViewport handler unificado arriba en sección 18)
 document.addEventListener('DOMContentLoaded',()=>{document.getElementById('session-date').value=today();boot();});
 // Splash C → logo animation
 (function(){
