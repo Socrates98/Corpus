@@ -1391,12 +1391,11 @@ const GYM_TIPS=[
   'No todas las sesiones serán perfectas. Un mal día entrenando es mejor que no entrenar.',
 ];
 function dailyTip(){return GYM_TIPS[Math.floor(Date.now()/86400000)%GYM_TIPS.length];}
-function expandCard(xi){
+function expandCard(xi,toggle){
   const container=document.getElementById('sess-list');if(!container)return;
   const prev=container.querySelector(`.sex-card[data-xi="${activeExIdx}"] .sex-body`);
   if(xi===activeExIdx){
-    // Toggle: cerrar si ya esta abierto
-    if(prev&&!prev.hidden){prev.hidden=true;activeExIdx=-1;}
+    if(toggle){if(prev&&!prev.hidden){prev.hidden=true;activeExIdx=-1;}}
     return;
   }
   if(prev)prev.hidden=true;
@@ -1460,7 +1459,7 @@ function renderSession(){
   }));
   container.querySelectorAll('[data-sub]').forEach(btn=>btn.addEventListener('click',e=>showSubModal(+e.target.dataset.sub)));
   container.querySelectorAll('[id^="snotes-"]').forEach(inp=>inp.addEventListener('input',e=>{activeSession.exercises[+e.target.id.replace('snotes-','')].notes=e.target.value;}));
-  container.querySelectorAll('.sex-card').forEach(card=>{const xi=+card.dataset.xi;const hdrEl=card.querySelector('.sex-hdr');if(hdrEl)hdrEl.addEventListener('click',e=>{if(!e.target.closest('button,a'))expandCard(xi);});card.querySelectorAll('input').forEach(inp=>inp.addEventListener('focus',()=>expandCard(xi)));card.querySelectorAll('.step-btn,[data-aset],[data-rpt]').forEach(b=>b.addEventListener('click',()=>expandCard(xi)));});
+  container.querySelectorAll('.sex-card').forEach(card=>{const xi=+card.dataset.xi;const hdrEl=card.querySelector('.sex-hdr');if(hdrEl)hdrEl.addEventListener('click',e=>{if(!e.target.closest('button,a'))expandCard(xi,true);});card.querySelectorAll('input').forEach(inp=>inp.addEventListener('focus',()=>expandCard(xi)));card.querySelectorAll('.step-btn,[data-aset],[data-rpt]').forEach(b=>b.addEventListener('click',()=>expandCard(xi)));});
   if(typeof Sortable!=='undefined'){
     if(sessSort){try{sessSort.destroy();}catch(e){}}
     sessSort=Sortable.create(container,{handle:'.drag-handle',animation:180,ghostClass:'sortable-ghost',delay:150,delayOnTouchOnly:true,touchStartThreshold:3,
