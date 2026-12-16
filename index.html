@@ -1459,7 +1459,7 @@ function renderSession(){
   }));
   container.querySelectorAll('[data-sub]').forEach(btn=>btn.addEventListener('click',e=>showSubModal(+e.target.dataset.sub)));
   container.querySelectorAll('[id^="snotes-"]').forEach(inp=>inp.addEventListener('input',e=>{activeSession.exercises[+e.target.id.replace('snotes-','')].notes=e.target.value;}));
-  container.querySelectorAll('.sex-card').forEach(card=>{const xi=+card.dataset.xi;const hdrEl=card.querySelector('.sex-hdr');if(hdrEl)hdrEl.addEventListener('click',e=>{if(!e.target.closest('button,a'))expandCard(xi,true);});card.querySelectorAll('input').forEach(inp=>inp.addEventListener('focus',()=>expandCard(xi)));card.querySelectorAll('.step-btn,[data-aset],[data-rpt]').forEach(b=>b.addEventListener('click',()=>expandCard(xi)));});
+  container.querySelectorAll('.sex-card').forEach(card=>{const xi=+card.dataset.xi;const hdrEl=card.querySelector('.sex-hdr');if(hdrEl)hdrEl.addEventListener('click',e=>{if(!e.target.closest('button,a'))expandCard(xi,true);});});
   if(typeof Sortable!=='undefined'){
     if(sessSort){try{sessSort.destroy();}catch(e){}}
     sessSort=Sortable.create(container,{handle:'.drag-handle',animation:180,ghostClass:'sortable-ghost',delay:150,delayOnTouchOnly:true,touchStartThreshold:3,
