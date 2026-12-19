@@ -207,17 +207,30 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
 .chart-exp:active{background:var(--s3);}
 #cfull{position:fixed;inset:0;z-index:150;background:var(--bg);display:none;flex-direction:column;padding:max(14px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));}
 #cfull.on{display:flex;}
-#cfull .cf-h{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+#cfull .cf-h{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-shrink:0;}
 #cfull .cf-t{flex:1;min-width:0;font-family:var(--ff);font-weight:700;font-size:1rem;line-height:1.25;}
 #cfull .cf-t small{display:block;font-family:var(--fb);font-weight:500;font-size:.75rem;color:var(--t2);}
-#cfull .cf-rng{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;flex-shrink:0;}
+#cfull .cf-rng{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;flex-shrink:0;scrollbar-width:none;}
 #cfull .cf-rng button{flex-shrink:0;background:var(--s2);border:1px solid var(--b);color:var(--t2);border-radius:100px;padding:6px 14px;font-size:.8rem;font-weight:600;cursor:pointer;}
 #cfull .cf-rng button.on{background:var(--a);color:var(--af);border-color:var(--a);}
-#cfull .cf-scroll{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;background:var(--s1);border:1px solid var(--b);border-radius:var(--r16);padding:14px 12px 8px;}
+#cfull .cf-wrap{flex:1;min-height:0;display:flex;background:var(--s1);border:1px solid var(--b);border-radius:var(--r16);padding:10px 8px 8px 6px;}
+#cfull .cf-ax{width:40px;flex:none;position:relative;}
+#cfull .cf-scroll{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior:contain;}
+#cfull .cf-scroll::-webkit-scrollbar{display:none;}
 #cfull .cf-in{position:relative;height:100%;}
 #cfull .cf-st{display:flex;gap:8px;margin-top:10px;flex-shrink:0;}
 #cfull .cf-st div{flex:1;background:var(--s1);border:1px solid var(--b);border-radius:var(--r12);padding:8px 10px;text-align:center;font-size:.7rem;color:var(--t2);}
 #cfull .cf-st b{display:block;font-family:var(--ff);font-size:1rem;color:var(--t);}
+@media (orientation:landscape) and (max-height:560px){
+  #cfull{padding-top:max(8px,env(safe-area-inset-top,0px));padding-bottom:max(8px,env(safe-area-inset-bottom,0px));}
+  #cfull .cf-h{margin-bottom:6px;}
+  #cfull .cf-t small{display:none;}
+  #cfull .cf-rng{margin-bottom:6px;}
+  #cfull .cf-rng button{padding:4px 12px;}
+  #cfull .cf-st{margin-top:6px;gap:6px;}
+  #cfull .cf-st div{padding:4px 6px;font-size:.72rem;}
+  #cfull .cf-st b{display:inline;font-size:.85rem;margin-right:4px;}
+}
 .pr-pill{font-size:.72rem;font-weight:700;color:var(--af);background:var(--a);padding:2px 9px;border-radius:100px;}
 
 /* ══ EX PICKER ══ */
@@ -1575,7 +1588,7 @@ function flushAndSave(){
       if(!S.get(HOW_KEY))S.set(HOW_KEY,'1');
       if(getVibrate())navigator.vibrate?.([30,20,30,20,60]);
       renderSession();toast('Sesión guardada','a');logEv('session_saved',{exercises:totalEx,sets:totalSets,duration_min:dur,prs:prs.length});updateHowBar();
-      setTimeout(()=>switchTab('history'),900);
+      switchTab('history');
     };
   }catch(e){console.error('Save:',e);toast('Error al guardar: '+e.message,'err');}
 }
@@ -1957,15 +1970,18 @@ function updateExCharts(exId){
 }
 
 /* ── Gráfica ampliada: historial completo con scroll horizontal y filtro de rango ── */
-let _cfChart=null,_cfState=null;
+let _cfChart=null,_cfAxis=null,_cfState=null;
 const CF_RANGES=[['1M',30],['3M',91],['6M',182],['1A',365],['Todo',0]];
 function ensureCFull(){
   let el=document.getElementById('cfull');if(el)return el;
   el=document.createElement('div');el.id='cfull';
-  el.innerHTML='<div class="cf-h"><div class="cf-t" id="cf-t"></div><button class="ico-btn" id="cf-x" aria-label="Cerrar">✕</button></div><div class="cf-rng" id="cf-rng"></div><div class="cf-scroll" id="cf-sc"><div class="cf-in" id="cf-in"><canvas id="cf-cv"></canvas></div></div><div class="cf-st" id="cf-st"></div>';
-  document.body.appendChild(el);document.getElementById('cf-x').onclick=closeChartFull;return el;
+  el.innerHTML='<div class="cf-h"><div class="cf-t" id="cf-t"></div><button class="ico-btn" id="cf-x" aria-label="Cerrar">✕</button></div><div class="cf-rng" id="cf-rng"></div><div class="cf-wrap"><div class="cf-ax"><canvas id="cf-ay"></canvas></div><div class="cf-scroll" id="cf-sc"><div class="cf-in" id="cf-in"><canvas id="cf-cv"></canvas></div></div></div><div class="cf-st" id="cf-st"></div>';
+  document.body.appendChild(el);document.getElementById('cf-x').onclick=closeChartFull;
+  let rt=null;const redraw=()=>{clearTimeout(rt);rt=setTimeout(()=>{if(el.classList.contains('on')&&_cfState)drawChartFull();},180);};
+  window.addEventListener('resize',redraw);window.addEventListener('orientationchange',redraw);
+  return el;
 }
-function closeChartFull(){const el=document.getElementById('cfull');if(el)el.classList.remove('on');if(_cfChart){_cfChart.destroy();_cfChart=null;}}
+function closeChartFull(){const el=document.getElementById('cfull');if(el)el.classList.remove('on');if(_cfChart){_cfChart.destroy();_cfChart=null;}if(_cfAxis){_cfAxis.destroy();_cfAxis=null;}}
 function openChartFull(exId,kind){
   const ex=getExById(exId);if(!ex)return;
   const el=ensureCFull();el.classList.add('on');
@@ -1973,21 +1989,37 @@ function openChartFull(exId,kind){
   logEv('chart_expand',{kind});
   document.getElementById('cf-t').innerHTML=esc(ex.name)+'<small>'+(kind==='1rm'?'1RM estimado (kg)':'Peso máximo (kg)')+' · historial completo</small>';
   document.getElementById('cf-rng').innerHTML=CF_RANGES.map(([l,d])=>`<button data-cfr="${d}"${d===0?' class="on"':''}>${l}</button>`).join('');
-  document.querySelectorAll('#cf-rng [data-cfr]').forEach(b=>b.onclick=()=>{_cfState.range=+b.dataset.cfr;document.querySelectorAll('#cf-rng button').forEach(x=>x.classList.toggle('on',x===b));drawChartFull();});
+  document.querySelectorAll('#cf-rng [data-cfr]').forEach(b=>b.onclick=()=>{_cfState.range=+b.dataset.cfr;document.querySelectorAll('#cf-rng button').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('cf-in').style.width='';drawChartFull();});
+  document.getElementById('cf-in').style.width='';
   drawChartFull();
 }
 function drawChartFull(){
   const{all,kind,range}=_cfState;let pts=all;
   if(range){const lim=new Date();lim.setDate(lim.getDate()-range);const ls=lim.toISOString().slice(0,10);pts=all.filter(p=>p.d>=ls);}
-  const vals=pts.map(p=>kind==='1rm'?+p.m1.toFixed(1):p.mw);
-  const multiYear=new Set(all.map(p=>p.d.slice(0,4))).size>1;
-  const labels=pts.map(p=>fmtShort(p.d)+(multiYear?" '"+p.d.slice(2,4):''));
+  const vals=pts.map(p=>+(kind==='1rm'?p.m1:p.mw).toFixed(1));
+  /* etiqueta en dos líneas (día mes / año) para que nunca se solapen ni se giren */
+  const labels=pts.map(p=>[fmtShort(p.d).replace('.',''),p.d.slice(0,4)]);
   const color=kind==='1rm'?'#34d399':'#c9f731';
   const sc=document.getElementById('cf-sc'),inn=document.getElementById('cf-in');
-  inn.style.width=Math.max(sc.clientWidth-24,pts.length*54)+'px';
-  if(_cfChart){_cfChart.destroy();_cfChart=null;}
-  _cfChart=new Chart(document.getElementById('cf-cv'),{type:'line',data:{labels,datasets:[{data:vals,borderColor:color,backgroundColor:color+'20',fill:true,tension:.35,pointBackgroundColor:color,pointRadius:4,pointHoverRadius:6,borderWidth:2}]},options:{...chBase,layout:{padding:{top:22,right:14}}},plugins:[{id:'cfVals',afterDatasetsDraw(c){const{ctx}=c;ctx.save();ctx.font='600 11px Inter, sans-serif';ctx.fillStyle='#b4b4bd';ctx.textAlign='center';c.getDatasetMeta(0).data.forEach((pt,i)=>{ctx.fillText(vals[i],pt.x,pt.y-10);});ctx.restore();}}]});
-  requestAnimationFrame(()=>{sc.scrollLeft=sc.scrollWidth;}); /* empieza en lo más reciente */
+  const prevMax=sc.scrollWidth-sc.clientWidth,atEnd=!inn.style.width||sc.scrollLeft>=prevMax-4;
+  const need=pts.length*64+24;inn.style.width=(need<=sc.clientWidth*1.3?sc.clientWidth:need)+'px';
+  [_cfChart,_cfAxis].forEach(c=>c&&c.destroy());_cfChart=_cfAxis=null;
+  ['cf-cv','cf-ay'].forEach(i=>{const cv=document.getElementById(i);cv.style.cssText='';cv.removeAttribute('width');cv.removeAttribute('height');});
+  /* eje Y compartido: mismo rango en la gráfica y en el eje fijo de la izquierda */
+  let lo=vals.length?Math.min(...vals):0,hi=vals.length?Math.max(...vals):10;
+  const pad=Math.max((hi-lo)*0.15,2);lo=lo-pad;hi=hi+pad;
+  const step=(hi-lo)<=10?1:(hi-lo)<=30?5:10;lo=Math.max(0,Math.floor(lo/step)*step);hi=Math.ceil(hi/step)*step;
+  const tickCol='#8a8a96';
+  const common={responsive:true,maintainAspectRatio:false,animation:false,events:[],plugins:{legend:{display:false},tooltip:{enabled:false}},layout:{padding:{top:26,right:18,bottom:0,left:0}}};
+  const xTicks={autoSkip:false,maxRotation:0,minRotation:0,color:tickCol,font:{size:11},padding:6};
+  _cfChart=new Chart(document.getElementById('cf-cv'),{type:'line',
+    data:{labels,datasets:[{data:vals,borderColor:color,backgroundColor:color+'20',fill:true,tension:.3,pointBackgroundColor:color,pointRadius:4,borderWidth:2}]},
+    options:{...common,scales:{x:{ticks:xTicks,grid:{color:'rgba(128,128,128,.10)'},offset:true},y:{min:lo,max:hi,ticks:{display:false,stepSize:step},grid:{color:'rgba(128,128,128,.10)'},border:{display:false}}}},
+    plugins:[{id:'cfVals',afterDatasetsDraw(c){const{ctx}=c;ctx.save();ctx.font='600 11px Inter, sans-serif';ctx.fillStyle='#d0d0d8';ctx.textAlign='center';c.getDatasetMeta(0).data.forEach((pt,i)=>{ctx.fillText(vals[i],pt.x,pt.y-10);});ctx.restore();}}]});
+  _cfAxis=new Chart(document.getElementById('cf-ay'),{type:'line',
+    data:{labels:[['\u00a0','\u00a0']],datasets:[{data:[],borderWidth:0}]},
+    options:{...common,layout:{padding:{top:26,right:0,bottom:0,left:0}},scales:{x:{ticks:{...xTicks,color:'transparent'},grid:{display:false},border:{display:false}},y:{min:lo,max:hi,ticks:{color:tickCol,font:{size:11},stepSize:step,padding:6},grid:{display:false,drawTicks:false},border:{display:false},afterFit(sc){sc.width=40;}}}}});
+  if(atEnd)requestAnimationFrame(()=>requestAnimationFrame(()=>{sc.scrollLeft=sc.scrollWidth;})); /* empieza en lo más reciente */
   const mx=vals.length?Math.max(...vals):null,mn=vals.length?Math.min(...vals):null,diff=vals.length>1?vals[vals.length-1]-vals[0]:null;
   document.getElementById('cf-st').innerHTML=`<div><b>${pts.length}</b>sesiones</div><div><b>${mn===null?'—':mn}</b>mínimo</div><div><b>${mx===null?'—':mx}</b>máximo</div><div><b>${diff===null?'—':(diff>0?'+':'')+(+diff.toFixed(1))}</b>variación</div>`;
 }
