@@ -112,6 +112,7 @@ small{font-size:.78rem;color:var(--t2);}
 .btn-sm{padding:7px 13px;font-size:.78rem;min-height:36px;border-radius:var(--r8);}
 .btn-full{width:100%;}
 .btn:disabled{opacity:.35;pointer-events:none;}
+.btn.need:disabled{background:var(--s3);color:var(--t3);opacity:1;}
 .ico-btn{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;background:var(--s3);color:var(--t2);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.85rem;transition:background .15s;flex-shrink:0;touch-action:manipulation;}
 
 /* ══ CARDS ══ */
@@ -1278,8 +1279,10 @@ function renderRoutines(){
 }
 document.getElementById('btn-new-routine').addEventListener('click',()=>{logEv('modal_open',{modal:'new_routine'});
   openModal(`<div class="mh"><span class="mt">Nueva rutina</span><button class="ico-btn" id="mc-x">✕</button></div>
-    <div class="flex fc gap16"><div class="fg"><label class="fl">Nombre *</label><input id="rt-n" type="text" placeholder="Ej: Push Pull Legs" maxlength="40"></div><button class="btn btn-p btn-full" id="rt-save" style="font-family:var(--ff);font-weight:700;">Crear rutina</button></div>`);
+    <div class="flex fc gap16"><div class="fg"><label class="fl">Nombre *</label><input id="rt-n" type="text" placeholder="Ej: Push Pull Legs" maxlength="40"></div><button class="btn btn-p btn-full need" id="rt-save" disabled style="font-family:var(--ff);font-weight:700;">Crear rutina</button></div>`);
   document.getElementById('mc-x').onclick=closeModal;
+  const _rtSync=()=>{document.getElementById('rt-save').disabled=!document.getElementById('rt-n').value.trim();};
+  document.getElementById('rt-n').addEventListener('input',_rtSync);_rtSync();
   document.getElementById('rt-save').onclick=()=>{
     const name=document.getElementById('rt-n').value.trim();if(!name){document.getElementById('rt-n').focus();return;}
     const rs=getRoutines();const newR={id:uid(),name,days:[]};rs.push(newR);setRoutines(rs);
@@ -1298,11 +1301,13 @@ function showEditRoutineModal(rid,nameDraft){
     <div class="flex fc gap16">
       <div class="fg"><label class="fl">Nombre *</label><input id="rt-n" type="text" value="${esc(nameDraft!==undefined?nameDraft:r.name)}" maxlength="40"></div>
       <div class="fg"><label class="fl">Días y ejercicios</label>${dayRows||'<p class="tsm tmut" style="margin-bottom:6px;">Esta rutina aún no tiene días.</p>'}<button class="btn btn-g btn-sm w-full" id="rt-add-day" style="margin-top:4px;">+ Añadir día</button></div>
-      <button class="btn btn-p btn-full" id="rt-save" style="font-family:var(--ff);font-weight:700;">Guardar</button>
+      <button class="btn btn-p btn-full need" id="rt-save" style="font-family:var(--ff);font-weight:700;">Guardar</button>
     </div>`);
   const curName=()=>document.getElementById('rt-n')?.value??r.name;
   const reopen=nm=>()=>showEditRoutineModal(rid,nm);
   armDirty(()=>[document.getElementById('rt-n')?.value]);
+  const _rtSync2=()=>{document.getElementById('rt-save').disabled=!document.getElementById('rt-n').value.trim();};
+  document.getElementById('rt-n').addEventListener('input',_rtSync2);_rtSync2();
   document.getElementById('mc-x').onclick=()=>warnClose();
   document.getElementById('rt-add-day').onclick=()=>{const nm=curName();showDayModal(rid,null,reopen(nm));};
   document.querySelectorAll('[data-rd-edit]').forEach(b=>b.onclick=()=>{const nm=curName();showDayModal(rid,b.dataset.rdEdit,reopen(nm));});
@@ -1335,15 +1340,17 @@ function showDayModal(routineId,dayId=null,onDone=null){
         <small id="sel-ct">${selected.size} ejercicios seleccionados</small>
       </div>
       <div id="day-ord-wrap">${buildOrdList()}</div>
-      <button class="btn btn-p btn-full" id="day-save" style="font-family:var(--ff);font-weight:700;">${day?'Guardar día':'Añadir día'}</button>
+      <button class="btn btn-p btn-full need" id="day-save" disabled style="font-family:var(--ff);font-weight:700;">${day?'Guardar día':'Añadir día'}</button>
     </div>`);
+  const syncDay=()=>{const b=document.getElementById('day-save');if(b)b.disabled=!(document.getElementById('day-n').value.trim()&&selected.size>0);};
+  document.getElementById('day-n').addEventListener('input',syncDay);syncDay();
   initOrdSort();
   armDirty(()=>[document.getElementById('day-n')?.value,orderedSelected.join(','),[...selected].sort().join(',')]);
   document.getElementById('mc-x').onclick=()=>warnClose(onDone);
   document.getElementById('day-ex-search').addEventListener('input',e=>{exSearch=e.target.value;document.getElementById('ex-pick-list').innerHTML=buildList();attachPick();});
   document.getElementById('day-grp').addEventListener('change',e=>{grpFilter=e.target.value;document.getElementById('ex-pick-list').innerHTML=buildList();attachPick();});
   function refreshOrdWrap(){const w=document.getElementById('day-ord-wrap');if(w){w.innerHTML=buildOrdList();initOrdSort();}}
-  function attachPick(){const list=document.getElementById('ex-pick-list');if(!list)return;list.querySelectorAll('[data-tog]').forEach(item=>item.addEventListener('click',()=>{const eid=item.dataset.tog;if(selected.has(eid)){selected.delete(eid);orderedSelected=orderedSelected.filter(id=>id!==eid);}else{selected.add(eid);orderedSelected.push(eid);}const chk=document.getElementById('chk-'+eid);if(chk){chk.classList.toggle('on',selected.has(eid));chk.textContent=selected.has(eid)?'✓':'';}const sc=document.getElementById('sel-ct');if(sc)sc.textContent=`${selected.size} ejercicios seleccionados`;refreshOrdWrap();}));}
+  function attachPick(){const list=document.getElementById('ex-pick-list');if(!list)return;list.querySelectorAll('[data-tog]').forEach(item=>item.addEventListener('click',()=>{const eid=item.dataset.tog;if(selected.has(eid)){selected.delete(eid);orderedSelected=orderedSelected.filter(id=>id!==eid);}else{selected.add(eid);orderedSelected.push(eid);}const chk=document.getElementById('chk-'+eid);if(chk){chk.classList.toggle('on',selected.has(eid));chk.textContent=selected.has(eid)?'✓':'';}const sc=document.getElementById('sel-ct');if(sc)sc.textContent=`${selected.size} ejercicios seleccionados`;refreshOrdWrap();syncDay();}));}
   attachPick();
   document.getElementById('day-save').onclick=()=>{
     const name=document.getElementById('day-n').value.trim();if(!name){document.getElementById('day-n').focus();return;}
