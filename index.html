@@ -203,6 +203,21 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
 /* ══ PROGRESS ══ */
 .chart-card{background:var(--s1);border:1px solid var(--b);border-radius:var(--r16);padding:20px;margin-bottom:16px;}
 .chart-ttl{font-family:var(--ff);font-size:.95rem;font-weight:700;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;}
+.chart-exp{background:var(--s2);border:1px solid var(--b);border-radius:var(--r8);color:var(--t2);cursor:pointer;font-size:1.05rem;line-height:1;width:34px;height:34px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.chart-exp:active{background:var(--s3);}
+#cfull{position:fixed;inset:0;z-index:150;background:var(--bg);display:none;flex-direction:column;padding:max(14px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));}
+#cfull.on{display:flex;}
+#cfull .cf-h{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+#cfull .cf-t{flex:1;min-width:0;font-family:var(--ff);font-weight:700;font-size:1rem;line-height:1.25;}
+#cfull .cf-t small{display:block;font-family:var(--fb);font-weight:500;font-size:.75rem;color:var(--t2);}
+#cfull .cf-rng{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;flex-shrink:0;}
+#cfull .cf-rng button{flex-shrink:0;background:var(--s2);border:1px solid var(--b);color:var(--t2);border-radius:100px;padding:6px 14px;font-size:.8rem;font-weight:600;cursor:pointer;}
+#cfull .cf-rng button.on{background:var(--a);color:var(--af);border-color:var(--a);}
+#cfull .cf-scroll{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;background:var(--s1);border:1px solid var(--b);border-radius:var(--r16);padding:14px 12px 8px;}
+#cfull .cf-in{position:relative;height:100%;}
+#cfull .cf-st{display:flex;gap:8px;margin-top:10px;flex-shrink:0;}
+#cfull .cf-st div{flex:1;background:var(--s1);border:1px solid var(--b);border-radius:var(--r12);padding:8px 10px;text-align:center;font-size:.7rem;color:var(--t2);}
+#cfull .cf-st b{display:block;font-family:var(--ff);font-size:1rem;color:var(--t);}
 .pr-pill{font-size:.72rem;font-weight:700;color:var(--af);background:var(--a);padding:2px 9px;border-radius:100px;}
 
 /* ══ EX PICKER ══ */
@@ -498,17 +513,13 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
             </button>
           </div>
           <div class="chart-card">
-            <div class="chart-ttl">Peso máximo (kg) <span id="pr-pill" hidden class="pr-pill"></span></div>
+            <div class="chart-ttl"><span>Peso máximo (kg) <span id="pr-pill" hidden class="pr-pill"></span></span><button class="chart-exp" data-expand="w" title="Ver historial completo" aria-label="Ampliar gráfica de peso máximo">⤢</button></div>
             <div style="position:relative;height:195px;"><canvas id="ch-w"></canvas></div>
           </div>
           <div class="chart-card" id="card-1rm">
-            <div class="chart-ttl">1RM estimado (kg) <button id="btn-info-1rm" style="background:none;border:none;cursor:pointer;color:var(--t3);font-size:.85rem;padding:0 4px;" title="¿Qué es el 1RM?">ⓘ</button></div>
+            <div class="chart-ttl"><span>1RM estimado (kg) <button id="btn-info-1rm" style="background:none;border:none;cursor:pointer;color:var(--t3);font-size:.85rem;padding:0 4px;" title="¿Qué es el 1RM?">ⓘ</button></span><button class="chart-exp" data-expand="1rm" title="Ver historial completo" aria-label="Ampliar gráfica de 1RM">⤢</button></div>
             <div id="ch-1rm-empty" hidden style="text-align:center;padding:28px 16px;font-size:.85rem;color:var(--t3);line-height:1.5;">Registra repeticiones en tus series<br>para ver el 1RM estimado</div>
             <div id="ch-1rm-wrap" style="position:relative;height:170px;"><canvas id="ch-1rm"></canvas></div>
-          </div>
-          <div class="chart-card">
-            <div class="chart-ttl">Volumen semanal total (kg)</div>
-            <div style="position:relative;height:170px;"><canvas id="ch-vol"></canvas></div>
           </div>
         </div>
         <!-- by routine -->
@@ -1173,7 +1184,16 @@ document.getElementById('btn-ex-search').addEventListener('click',()=>{
 });
 document.getElementById('ex-q').addEventListener('input',e=>{exSearch=e.target.value;renderExercises();});
 document.getElementById('ex-q').addEventListener('blur',()=>{setTimeout(()=>{const inp=document.getElementById('ex-q');if(!inp?.value.trim()){const wrap=document.getElementById('ex-search-wrap');if(wrap)wrap.hidden=true;exSearch='';renderExercises();}},150);});
-function warnClose(){confirmAction('¿Descartar los cambios?',closeModal);}
+/* Aviso de "¿Descartar los cambios?" solo si el usuario ha tocado algo.
+   armDirty(getter) guarda el estado inicial del modal; warnClose(after) compara. */
+let _dirtyGet=null,_dirty0='';
+function armDirty(getter){_dirtyGet=getter;_dirty0=JSON.stringify(getter());}
+function warnClose(after){
+  const g=_dirtyGet;_dirtyGet=null;
+  let dirty=true;try{if(g)dirty=JSON.stringify(g())!==_dirty0;}catch{}
+  if(!dirty){closeModal();if(after)after();return;}
+  confirmAction('¿Descartar los cambios?',()=>{if(after)after();});
+}
 function showExModal(id=null){
   const exercises=getEx()||DEFAULT_EX;const ex=id?exercises.find(e=>e.id===id):null;
   openModal(`<div class="mh"><span class="mt">${ex?'Editar ejercicio':'Nuevo ejercicio'}</span><button class="ico-btn" id="mc-x">✕</button></div>
@@ -1184,7 +1204,8 @@ function showExModal(id=null){
       <div class="fg"><label class="fl">Alternativas (una por línea)</label><textarea id="ei-a" rows="3">${ex?.alternatives?.join('\n')||''}</textarea></div>
       <div style="display:flex;gap:8px;">${ex&&!DEFAULT_IDS.has(ex.id)?`<button class="btn btn-d btn-sm" id="ei-del">Borrar</button>`:''}<button class="btn btn-p" id="ei-save" style="flex:1;">${ex?'Guardar cambios':'Añadir'}</button></div>
     </div>`);
-  document.getElementById('mc-x').onclick=warnClose;
+  armDirty(()=>['ei-n','ei-g','ei-m','ei-v','ei-a'].map(i=>document.getElementById(i)?.value));
+  document.getElementById('mc-x').onclick=()=>warnClose();
   document.getElementById('ei-save').onclick=()=>{
     const name=document.getElementById('ei-n').value.trim();if(!name){document.getElementById('ei-n').focus();return;}
     const group=document.getElementById('ei-g').value,material=document.getElementById('ei-m').value;
@@ -1254,14 +1275,31 @@ document.getElementById('btn-new-routine').addEventListener('click',()=>{logEv('
   };
   setTimeout(()=>document.getElementById('rt-n')?.focus(),80);
 });
-function showEditRoutineModal(rid){
+function showEditRoutineModal(rid,nameDraft){
   const r=getRoutines().find(r=>r.id===rid);if(!r)return;
+  const icoEdit='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
+  const icoDel='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>';
+  const dayRows=r.days.map(d=>{const names=d.exerciseIds.map(eid=>{const ex=getExById(eid);return ex?esc(ex.name):'?';});
+    return`<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--s2);border-radius:var(--r12);margin-bottom:6px;"><div style="flex:1;min-width:0;"><div style="font-weight:600;font-size:.9rem;">${esc(d.name)}</div><div class="tsm tmut" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${d.exerciseIds.length} ej${names.length?': '+names.slice(0,3).join(', ')+(names.length>3?'…':''):''}</div></div><button class="ico-btn" data-rd-edit="${d.id}" title="Editar día">${icoEdit}</button><button class="ico-btn" data-rd-del="${d.id}" title="Borrar día">${icoDel}</button></div>`;}).join('');
   openModal(`<div class="mh"><span class="mt">Editar rutina</span><button class="ico-btn" id="mc-x">✕</button></div>
-    <div class="flex fc gap16"><div class="fg"><label class="fl">Nombre *</label><input id="rt-n" type="text" value="${esc(r.name)}" maxlength="40"></div><button class="btn btn-p btn-full" id="rt-save" style="font-family:var(--ff);font-weight:700;">Guardar</button></div>`);
-  document.getElementById('mc-x').onclick=closeModal;
-  document.getElementById('rt-save').onclick=()=>{const name=document.getElementById('rt-n').value.trim();if(!name)return;const rs=getRoutines();const idx=rs.findIndex(r=>r.id===rid);if(idx!==-1)rs[idx].name=name;setRoutines(rs);closeModal();logEv('routine_updated');renderRoutines();toast('Rutina actualizada','ok');};
+    <div class="flex fc gap16">
+      <div class="fg"><label class="fl">Nombre *</label><input id="rt-n" type="text" value="${esc(nameDraft!==undefined?nameDraft:r.name)}" maxlength="40"></div>
+      <div class="fg"><label class="fl">Días y ejercicios</label>${dayRows||'<p class="tsm tmut" style="margin-bottom:6px;">Esta rutina aún no tiene días.</p>'}<button class="btn btn-g btn-sm w-full" id="rt-add-day" style="margin-top:4px;">+ Añadir día</button></div>
+      <button class="btn btn-p btn-full" id="rt-save" style="font-family:var(--ff);font-weight:700;">Guardar</button>
+    </div>`);
+  const curName=()=>document.getElementById('rt-n')?.value??r.name;
+  const reopen=nm=>()=>showEditRoutineModal(rid,nm);
+  armDirty(()=>[document.getElementById('rt-n')?.value]);
+  document.getElementById('mc-x').onclick=()=>warnClose();
+  document.getElementById('rt-add-day').onclick=()=>{const nm=curName();showDayModal(rid,null,reopen(nm));};
+  document.querySelectorAll('[data-rd-edit]').forEach(b=>b.onclick=()=>{const nm=curName();showDayModal(rid,b.dataset.rdEdit,reopen(nm));});
+  document.querySelectorAll('[data-rd-del]').forEach(b=>b.onclick=()=>{
+    const nm=curName();const d=r.days.find(d=>d.id===b.dataset.rdDel);
+    confirmAction(`¿Borrar el día "${d?.name}"?`,()=>{const rs=getRoutines();const ri=rs.findIndex(x=>x.id===rid);if(ri!==-1)rs[ri].days=rs[ri].days.filter(x=>x.id!==b.dataset.rdDel);setRoutines(rs);renderRoutines();toast('Día eliminado');showEditRoutineModal(rid,nm);},{onCancel:reopen(nm)});
+  });
+  document.getElementById('rt-save').onclick=()=>{const name=document.getElementById('rt-n').value.trim();if(!name){document.getElementById('rt-n').focus();return;}const rs=getRoutines();const idx=rs.findIndex(r=>r.id===rid);if(idx!==-1)rs[idx].name=name;setRoutines(rs);_dirtyGet=null;closeModal();logEv('routine_updated');renderRoutines();toast('Rutina actualizada','ok');};
 }
-function showDayModal(routineId,dayId=null){
+function showDayModal(routineId,dayId=null,onDone=null){
   const rs=getRoutines();const routine=rs.find(r=>r.id===routineId);if(!routine)return;
   const day=dayId?routine.days.find(d=>d.id===dayId):null;
   const exercises=getEx()||DEFAULT_EX;const selected=new Set(day?.exerciseIds||[]);
@@ -1287,7 +1325,8 @@ function showDayModal(routineId,dayId=null){
       <button class="btn btn-p btn-full" id="day-save" style="font-family:var(--ff);font-weight:700;">${day?'Guardar día':'Añadir día'}</button>
     </div>`);
   initOrdSort();
-  document.getElementById('mc-x').onclick=warnClose;
+  armDirty(()=>[document.getElementById('day-n')?.value,orderedSelected.join(','),[...selected].sort().join(',')]);
+  document.getElementById('mc-x').onclick=()=>warnClose(onDone);
   document.getElementById('day-ex-search').addEventListener('input',e=>{exSearch=e.target.value;document.getElementById('ex-pick-list').innerHTML=buildList();attachPick();});
   document.getElementById('day-grp').addEventListener('change',e=>{grpFilter=e.target.value;document.getElementById('ex-pick-list').innerHTML=buildList();attachPick();});
   function refreshOrdWrap(){const w=document.getElementById('day-ord-wrap');if(w){w.innerHTML=buildOrdList();initOrdSort();}}
@@ -1300,8 +1339,9 @@ function showDayModal(routineId,dayId=null){
     const rs2=getRoutines();const ri=rs2.findIndex(r=>r.id===routineId);if(ri===-1)return;
     if(day){const di=rs2[ri].days.findIndex(d=>d.id===dayId);if(di!==-1)rs2[ri].days[di]={...rs2[ri].days[di],name,exerciseIds:orderedIds};}
     else rs2[ri].days.push({id:uid(),name,exerciseIds:orderedIds});
-    setRoutines(rs2);closeModal();logEv(day?'routine_day_updated':'routine_day_created');renderRoutines();toast(day?'Día actualizado':'Día añadido','ok');
+    setRoutines(rs2);_dirtyGet=null;closeModal();logEv(day?'routine_day_updated':'routine_day_created');renderRoutines();toast(day?'Día actualizado':'Día añadido','ok');
     setTimeout(()=>{const el=document.getElementById('rdays-'+routineId);if(el)el.hidden=false;},60);
+    if(onDone)onDone();
   };
 }
 function flushInputsToSession(){
@@ -1319,7 +1359,7 @@ function loadRoutineDay(routineId,dayId){
     d.exerciseIds.forEach(exId=>{if(_seen.has(exId))return;_seen.add(exId);const ex=getExById(exId);if(!ex)return;activeSession.exercises.push({exerciseId:exId,exerciseName:ex.name,sets:getLastSets(exId),isSub:false,origId:null,notes:'',});});
     switchTab('session');toast(`"${r.name} — ${d.name}" cargado`,'a');
     logEv('routine_loaded',{routine:r.name,day:d.name,exercises:activeSession.exercises.length});
-  });
+  },{label:'Cargar',danger:false});
 }
 document.getElementById('btn-load-routine').addEventListener('click',()=>{
   logEv('modal_open',{modal:'load_routine'});
@@ -1757,7 +1797,7 @@ function howModalHtml(){
       <div style="width:32px;height:32px;border-radius:50%;background:var(--s3);color:var(--t2);font-family:var(--ff);font-weight:800;font-size:.95rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
       </div>
-      <div><div style="font-weight:600;margin-bottom:3px;">Crea rutinas</div><div style="font-size:.85rem;color:var(--t2);">En la pestaña <strong>Ejercicios → Rutinas</strong> puedes guardar tus entrenamientos favoritos y cargarlos rápido.</div></div>
+      <div><div style="font-weight:600;margin-bottom:3px;">Crea rutinas</div><div style="font-size:.85rem;color:var(--t2);">Una <strong>rutina</strong> está formada por <strong>días</strong> y cada día por <strong>ejercicios</strong>. Por ejemplo: <em>Rutina Push Pull Legs → Día Push → Press de banca, Fondos…</em></div><div style="font-size:.85rem;color:var(--t2);margin-top:6px;">En <strong>Ejercicios → Rutinas</strong> crea la rutina, añade sus días y elige los ejercicios de cada uno. Luego cárgala desde la sesión con un toque.</div></div>
     </div>
     <button class="btn btn-p btn-full" id="btn-how-close" style="font-family:var(--ff);font-weight:700;font-size:1rem;min-height:50px;">¡Entendido!</button>
   </div>`;
@@ -1850,7 +1890,7 @@ document.getElementById('btn-add-past').addEventListener('click',()=>{
 });
 
 /* ═══ 13. PROGRESO ═══ */
-let chW=null,ch1=null,chV=null,_rtCharts=[];
+let chW=null,ch1=null,_rtCharts=[];
 
 const chBase={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#6e6e7a',font:{size:10}},grid:{color:'rgba(128,128,128,.08)'}},y:{ticks:{color:'#6e6e7a',font:{size:10}},grid:{color:'rgba(128,128,128,.08)'},beginAtZero:false}}};
 
@@ -1866,7 +1906,7 @@ document.getElementById('prog-seg').addEventListener('click',e=>{
 function setProgEx(exId){
   const exercises=getEx()||DEFAULT_EX;const ex=exercises.find(e=>e.id===exId)||exercises[0];if(!ex)return;
   progExId=ex.id;document.getElementById('prog-ex-name').textContent=ex.name;
-  updateExCharts(ex.id);updateVolChart(ex.id);
+  updateExCharts(ex.id);
 }
 function showProgExPicker(){
   const exercises=getEx()||DEFAULT_EX;
@@ -1894,10 +1934,10 @@ function renderProgress(){
   if(progSeg==='by-routine')renderProgressByRoutine();
 }
 
-function getExHistory(exId){
+function getExHistory(exId,all=false){
   const ex=getExById(exId);if(!ex)return[];const pts=[];
   getSess().slice().reverse().forEach(s=>{const se=s.exercises.find(e=>e.exerciseId===exId||e.exerciseName===ex.name);if(!se)return;const mw=Math.max(...se.sets.map(s=>s.weight||0));const m1=Math.max(0,...se.sets.filter(s=>(s.weight||0)>0).map(s=>calc1RM(s.weight||0,s.reps||1)));if(mw>0)pts.push({d:s.date,mw,m1});});
-  return pts.slice(-20);
+  return all?pts:pts.slice(-20);
 }
 
 function updateExCharts(exId){
@@ -1915,13 +1955,47 @@ function updateExCharts(exId){
   if(pts.length){ch1rmEmpty.hidden=true;ch1rmWrap.hidden=false;if(ch1)ch1.destroy();ch1=new Chart(document.getElementById('ch-1rm'),{type:'line',data:{labels:rLabels,datasets:[mk(rData,'#34d399')]},options:chBase});}
   else{ch1rmEmpty.hidden=false;ch1rmWrap.hidden=true;if(ch1){ch1.destroy();ch1=null;}}
 }
-function updateVolChart(exId){
-  const ex=getExById(exId);const wMap={};
-  getSess().forEach(s=>{const se=s.exercises.find(e=>e.exerciseId===exId||e.exerciseName===ex?.name);if(!se)return;const wk=weekKey(s.date);const v=se.sets.reduce((a,st)=>a+(st.weight||0)*(st.reps||0),0);wMap[wk]=(wMap[wk]||0)+v;});
-  const weeks=Object.keys(wMap).sort().slice(-12);const data=weeks.map(w=>Math.round(wMap[w]));
-  if(chV)chV.destroy();
-  chV=new Chart(document.getElementById('ch-vol'),{type:'bar',data:{labels:weeks.map(w=>fmtShort(w)),datasets:[{data,backgroundColor:'rgba(201,247,49,.28)',borderColor:'#c9f731',borderWidth:1.5,borderRadius:5}]},options:{...chBase,scales:{...chBase.scales,y:{...chBase.scales.y,beginAtZero:true}}}});
+
+/* ── Gráfica ampliada: historial completo con scroll horizontal y filtro de rango ── */
+let _cfChart=null,_cfState=null;
+const CF_RANGES=[['1M',30],['3M',91],['6M',182],['1A',365],['Todo',0]];
+function ensureCFull(){
+  let el=document.getElementById('cfull');if(el)return el;
+  el=document.createElement('div');el.id='cfull';
+  el.innerHTML='<div class="cf-h"><div class="cf-t" id="cf-t"></div><button class="ico-btn" id="cf-x" aria-label="Cerrar">✕</button></div><div class="cf-rng" id="cf-rng"></div><div class="cf-scroll" id="cf-sc"><div class="cf-in" id="cf-in"><canvas id="cf-cv"></canvas></div></div><div class="cf-st" id="cf-st"></div>';
+  document.body.appendChild(el);document.getElementById('cf-x').onclick=closeChartFull;return el;
 }
+function closeChartFull(){const el=document.getElementById('cfull');if(el)el.classList.remove('on');if(_cfChart){_cfChart.destroy();_cfChart=null;}}
+function openChartFull(exId,kind){
+  const ex=getExById(exId);if(!ex)return;
+  const el=ensureCFull();el.classList.add('on');
+  _cfState={all:getExHistory(exId,true),kind,range:0};
+  logEv('chart_expand',{kind});
+  document.getElementById('cf-t').innerHTML=esc(ex.name)+'<small>'+(kind==='1rm'?'1RM estimado (kg)':'Peso máximo (kg)')+' · historial completo</small>';
+  document.getElementById('cf-rng').innerHTML=CF_RANGES.map(([l,d])=>`<button data-cfr="${d}"${d===0?' class="on"':''}>${l}</button>`).join('');
+  document.querySelectorAll('#cf-rng [data-cfr]').forEach(b=>b.onclick=()=>{_cfState.range=+b.dataset.cfr;document.querySelectorAll('#cf-rng button').forEach(x=>x.classList.toggle('on',x===b));drawChartFull();});
+  drawChartFull();
+}
+function drawChartFull(){
+  const{all,kind,range}=_cfState;let pts=all;
+  if(range){const lim=new Date();lim.setDate(lim.getDate()-range);const ls=lim.toISOString().slice(0,10);pts=all.filter(p=>p.d>=ls);}
+  const vals=pts.map(p=>kind==='1rm'?+p.m1.toFixed(1):p.mw);
+  const multiYear=new Set(all.map(p=>p.d.slice(0,4))).size>1;
+  const labels=pts.map(p=>fmtShort(p.d)+(multiYear?" '"+p.d.slice(2,4):''));
+  const color=kind==='1rm'?'#34d399':'#c9f731';
+  const sc=document.getElementById('cf-sc'),inn=document.getElementById('cf-in');
+  inn.style.width=Math.max(sc.clientWidth-24,pts.length*54)+'px';
+  if(_cfChart){_cfChart.destroy();_cfChart=null;}
+  _cfChart=new Chart(document.getElementById('cf-cv'),{type:'line',data:{labels,datasets:[{data:vals,borderColor:color,backgroundColor:color+'20',fill:true,tension:.35,pointBackgroundColor:color,pointRadius:4,pointHoverRadius:6,borderWidth:2}]},options:{...chBase,layout:{padding:{top:22,right:14}}},plugins:[{id:'cfVals',afterDatasetsDraw(c){const{ctx}=c;ctx.save();ctx.font='600 11px Inter, sans-serif';ctx.fillStyle='#b4b4bd';ctx.textAlign='center';c.getDatasetMeta(0).data.forEach((pt,i)=>{ctx.fillText(vals[i],pt.x,pt.y-10);});ctx.restore();}}]});
+  requestAnimationFrame(()=>{sc.scrollLeft=sc.scrollWidth;}); /* empieza en lo más reciente */
+  const mx=vals.length?Math.max(...vals):null,mn=vals.length?Math.min(...vals):null,diff=vals.length>1?vals[vals.length-1]-vals[0]:null;
+  document.getElementById('cf-st').innerHTML=`<div><b>${pts.length}</b>sesiones</div><div><b>${mn===null?'—':mn}</b>mínimo</div><div><b>${mx===null?'—':mx}</b>máximo</div><div><b>${diff===null?'—':(diff>0?'+':'')+(+diff.toFixed(1))}</b>variación</div>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-expand]');if(!b)return;
+  const k=b.dataset.expand;const id=k==='rt'?b.dataset.ex:progExId;
+  if(id)openChartFull(id,k==='1rm'?'1rm':'w');
+});
 function renderProgressByRoutine(){
   const routines=getRoutines();const rtSel=document.getElementById('prog-rt-sel');const daySel=document.getElementById('prog-day-sel');
   if(!routines.length){rtSel.innerHTML='<option>Sin rutinas</option>';daySel.innerHTML='<option>—</option>';document.getElementById('prog-rt-charts').innerHTML=`<div class="empty"><p class="empty-s">Crea rutinas primero</p></div>`;return;}
@@ -1934,7 +2008,7 @@ function renderProgressByRoutine(){
     const r=routines.find(r=>r.id===rtSel.value);const d=r?.days.find(d=>d.id===daySel.value);
     const container=document.getElementById('prog-rt-charts');
     if(!d||!d.exerciseIds.length){container.innerHTML=`<div class="empty"><p class="empty-s">Sin ejercicios en este día</p></div>`;return;}
-    container.innerHTML=d.exerciseIds.map((exId,i)=>{const ex=getExById(exId);if(!ex)return'';return`<div class="chart-card"><div class="chart-ttl">${esc(ex.name)} <span class="chip c-lime" style="font-size:.65rem;">${esc(tg(ex.group))}</span></div><div style="position:relative;height:160px;"><canvas id="rtch-${i}"></canvas></div></div>`;}).join('');
+    container.innerHTML=d.exerciseIds.map((exId,i)=>{const ex=getExById(exId);if(!ex)return'';return`<div class="chart-card"><div class="chart-ttl"><span>${esc(ex.name)} <span class="chip c-lime" style="font-size:.65rem;">${esc(tg(ex.group))}</span></span><button class="chart-exp" data-expand="rt" data-ex="${exId}" title="Ver historial completo" aria-label="Ampliar gráfica">⤢</button></div><div style="position:relative;height:160px;"><canvas id="rtch-${i}"></canvas></div></div>`;}).join('');
     d.exerciseIds.forEach((exId,i)=>{const pts=getExHistory(exId);const c=document.getElementById(`rtch-${i}`);if(!c)return;const ch=new Chart(c,{type:'line',data:{labels:pts.map(p=>fmtShort(p.d)),datasets:[{data:pts.map(p=>p.mw),borderColor:'#c9f731',backgroundColor:'rgba(201,247,49,.18)',fill:true,tension:.35,pointBackgroundColor:'#c9f731',pointRadius:3,pointHoverRadius:5,borderWidth:2}]},options:chBase});_rtCharts.push(ch);});
   }
   rtSel.onchange=populateDays;daySel.onchange=renderDayCharts;populateDays();
@@ -2116,11 +2190,14 @@ document.getElementById('btn-notif-help').addEventListener('click',()=>{
 });
 
 /* ═══ 18. CONFIRMAR ═══ */
-function confirmAction(msg,onYes){
+/* opts: {label:'Cargar', danger:false, onCancel:fn} — por defecto botón rojo "Confirmar" (acciones destructivas) */
+function confirmAction(msg,onYes,opts={}){
+  const danger=opts.danger!==false;
   openModal(`<div class="mh"><span class="mt">Confirmar</span><button class="ico-btn" id="mc-x">✕</button></div>
     <p style="margin-bottom:22px;font-size:.95rem;line-height:1.5;">${esc(msg)}</p>
-    <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn btn-s" id="ca-no">Cancelar</button><button class="btn btn-d" id="ca-yes">Confirmar</button></div>`);
-  document.getElementById('mc-x').onclick=closeModal;document.getElementById('ca-no').onclick=closeModal;
+    <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn btn-s" id="ca-no">Cancelar</button><button class="btn ${danger?'btn-d':'btn-p'}" id="ca-yes">${esc(opts.label||'Confirmar')}</button></div>`);
+  const cancel=()=>{closeModal();if(opts.onCancel)opts.onCancel();};
+  document.getElementById('mc-x').onclick=cancel;document.getElementById('ca-no').onclick=cancel;
   document.getElementById('ca-yes').onclick=()=>{closeModal();onYes();};
 }
 
