@@ -1,5 +1,5 @@
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
 <title>Corpus</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -43,7 +43,7 @@
 /* ══ RESET ══ */
 [hidden]{display:none!important;}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-html{height:100%;overflow:hidden;}
+html{height:100%;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 body{
   position:fixed;inset:0;overflow:hidden;
   font-family:var(--fb);font-size:16px;background:var(--bg);color:var(--t);
@@ -57,11 +57,15 @@ body::after{content:"";position:fixed;inset:auto 0 0;height:env(safe-area-inset-
 
 /* ══ WELCOME ══ */
 #ws,#auth-s{
-  min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:calc(env(safe-area-inset-top,0px)+40px) max(28px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px)+40px) max(28px,env(safe-area-inset-left,0px));
+  height:100svh;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;
+  padding:calc(env(safe-area-inset-top,0px) + 40px) max(28px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 40px) max(28px,env(safe-area-inset-left,0px));
   background:radial-gradient(ellipse 80% 55% at 50% 0%,rgba(201,247,49,.07) 0%,transparent 68%),var(--bg);
 }
 #auth-s .ws-sub{margin-bottom:28px;}
+/* centrado que no recorta cuando no cabe */
+#ws>*,#auth-s>*{flex-shrink:0;}
+#ws>:first-child,#auth-s>:first-child{margin-top:auto;}
+#ws>:last-child,#auth-s>:last-child{margin-bottom:auto;}
 .ws-logo{width:72px;height:72px;border-radius:22px;background:var(--a);display:flex;align-items:center;justify-content:center;font-size:2rem;margin-bottom:28px;box-shadow:0 0 48px rgba(201,247,49,.3);}
 .ws-title{font-family:var(--ff);font-size:clamp(2.8rem,11vw,4.2rem);font-weight:800;letter-spacing:-.05em;line-height:1;margin-bottom:8px;text-align:center;}
 .ws-sub{font-size:.95rem;color:var(--t2);text-align:center;margin-bottom:48px;}
@@ -136,11 +140,32 @@ small{font-size:.78rem;color:var(--t2);}
 /* ══ MODAL ══ */
 #mo{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.7);display:none;align-items:flex-end;justify-content:center;}
 #mo.on{display:flex;}
-.m-box{background:var(--s1);border-radius:var(--r20) var(--r20) 0 0;width:100%;max-width:600px;max-height:92svh;overflow-y:auto;padding:24px max(20px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));animation:slideUp .22s cubic-bezier(.32,.72,0,1);transition:margin-bottom .2s;}
+.m-box{background:var(--s1);border-radius:var(--r20) var(--r20) 0 0;width:100%;max-width:600px;max-height:92%;overflow-y:auto;overscroll-behavior:contain;padding:24px max(20px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));animation:slideUp .22s cubic-bezier(.32,.72,0,1);transition:margin-bottom .2s;}
 .m-box::before{content:"";display:block;width:36px;height:4px;border-radius:4px;background:var(--s3);margin:0 auto 24px;}
 @keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
 .mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
 .mt{font-family:var(--ff);font-size:1.15rem;font-weight:700;}
+
+/* Buscadores: hoja de altura fija, cabecera quieta y solo se desplaza la lista */
+.m-box.picker{height:92%;display:flex;flex-direction:column;overflow:hidden;}
+.m-box.picker::before,.m-box.picker>*{flex-shrink:0;}
+.m-box.picker>.pk-list{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;}
+
+/* ══ TECLADO ABIERTO ══ */
+body.kb #bnav,body.kb #sess-footer{display:none!important;}
+body.kb :is(#ws,#auth-s){padding-top:16px;padding-bottom:16px;}
+body.kb :is(#ws,#auth-s)>:is(.ws-logo,.ws-sub){display:none;}
+body.kb :is(#ws,#auth-s)>.ws-title{font-size:1.6rem;}
+body.kb .inner{padding-bottom:60vh;}
+body.kb .m-box{max-height:calc(100% - 8px);padding-top:12px;padding-bottom:50vh;}
+body.kb .m-box.picker{height:calc(100% - 8px);padding-bottom:0;}
+body.kb .m-box::before{margin-bottom:10px;}
+body.kb .m-box .mh{margin-bottom:10px;}
+body.kb .m-box.picker .fg>.fl{display:none;}
+
+/* iOS amplía la pantalla al enfocar campos con letra menor de 16px */
+input,select,textarea{font-size:16px!important;}
+body{touch-action:manipulation;}
 
 /* ══ SESION ══ */
 .sess-top{display:flex;align-items:center;gap:8px;margin-bottom:22px;flex-wrap:wrap;justify-content:flex-end;}
@@ -310,7 +335,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
 .auth-err{padding:9px 12px;background:var(--er2);border-radius:var(--r8);color:var(--er);font-size:.82rem;line-height:1.5;}
 .auth-inp-wrap{position:relative;display:flex;align-items:center;}
 .auth-inp-icon{position:absolute;left:15px;color:var(--t3);pointer-events:none;flex-shrink:0;}
-.auth-inp{width:100%;padding:14px 14px 14px 46px;background:var(--s2);border:1.5px solid var(--b2);border-radius:var(--r12);color:var(--t);font-family:var(--fb);font-size:1rem;outline:none;transition:border-color .2s,background .2s;-webkit-appearance:none;appearance:none;min-height:52px;touch-action:manipulation;}
+.auth-inp,input.auth-inp[type="text"]{width:100%;padding:14px 14px 14px 46px;background:var(--s2);border:1.5px solid var(--b2);border-radius:var(--r12);color:var(--t);font-family:var(--fb);font-size:1rem;outline:none;transition:border-color .2s,background .2s;-webkit-appearance:none;appearance:none;min-height:52px;touch-action:manipulation;}
 .auth-inp:focus{border-color:var(--a);background:var(--s1);}
 .auth-inp::placeholder{color:var(--t3);font-weight:400;font-size:.9rem;}
 .auth-sep{display:flex;align-items:center;gap:10px;color:var(--t3);font-size:.78rem;font-family:var(--fb);}
@@ -961,7 +986,7 @@ function toast(msg,type=''){
 
 /* ═══ 6. MODAL ═══ */
 let _mcb=null,_swipeTimer=null;
-function openModal(html,onClose){clearTimeout(_swipeTimer);const box=document.getElementById('m-inner');const ov=document.getElementById('mo');ov.style.opacity='';ov.style.transition='';box.style.transform='';box.style.transition='';box.scrollTop=0;box.innerHTML=html;ov.classList.add('on');_mcb=onClose||null;}
+function openModal(html,onClose){clearTimeout(_swipeTimer);const box=document.getElementById('m-inner');const ov=document.getElementById('mo');ov.style.opacity='';ov.style.transition='';box.style.transform='';box.style.transition='';box.scrollTop=0;box.classList.remove('picker');box.innerHTML=html;ov.classList.add('on');_mcb=onClose||null;}
 function closeModal(){clearTimeout(_swipeTimer);const box=document.getElementById('m-inner');const ov=document.getElementById('mo');if(!box.style.transform){box.style.transition='transform .22s cubic-bezier(.4,0,1,1)';box.style.transform='translateY(100%)';ov.style.transition='opacity .22s';ov.style.opacity='0';_swipeTimer=setTimeout(()=>{ov.classList.remove('on');box.style.transform='';box.style.transition='';ov.style.opacity='';ov.style.transition='';if(_mcb){_mcb();_mcb=null;}},230);}else{ov.classList.remove('on');box.style.transform='';box.style.transition='';if(_mcb){_mcb();_mcb=null;}}}
 document.getElementById('mo').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
 // Swipe-down to dismiss
@@ -969,7 +994,7 @@ document.getElementById('mo').addEventListener('click',e=>{if(e.target===e.curre
 box.addEventListener('touchstart',e=>{
   if(e.touches.length!==1)return;
   // Don't start dismiss swipe if touch is inside a nested scrollable area
-  const inner=e.target.closest('[style*="overflow-y"]');
+  const inner=e.target.closest('[style*="overflow-y"],.pk-list');
   if(inner&&inner!==box)return;
   const ty=e.touches[0].clientY;
   if(box.scrollTop===0){sy=ty;cy=ty;act=true;decided=false;box.style.transition='none';}
@@ -1325,8 +1350,8 @@ function showDayModal(routineId,dayId=null,onDone=null){
   const groups=['all',...new Set(exercises.map(e=>e.group))];let grpFilter='all';let exSearch='';
   const getExName=eid=>{const ex=exercises.find(e=>e.id===eid);return ex?ex.name:'?';};
   function buildOrdList(){
-    if(orderedSelected.length<2)return'';
-    return`<div style="margin-top:4px;"><label class="fl">Orden de ejercicios</label><div id="day-ord-list">${orderedSelected.map(eid=>`<div class="day-ord-item" data-eid="${eid}" style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--s2);border-radius:var(--r8);margin-bottom:4px;"><button class="drag-handle" style="background:none;border:none;cursor:grab;color:var(--t3);font-size:1.1rem;padding:0;flex-shrink:0;touch-action:none;">⠿</button><span style="flex:1;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(getExName(eid))}</span></div>`).join('')}</div></div>`;
+    if(!orderedSelected.length)return'';
+    return`<div style="margin-top:4px;"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;"><label class="fl">Ejercicios del día</label><button type="button" id="day-clear" style="background:none;border:none;color:var(--er);font-size:.78rem;font-weight:600;padding:6px 0 6px 12px;cursor:pointer;">Quitar todos</button></div><div id="day-ord-list">${orderedSelected.map(eid=>`<div class="day-ord-item" data-eid="${eid}" style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--s2);border-radius:var(--r8);margin-bottom:4px;"><button class="drag-handle" style="background:none;border:none;cursor:grab;color:var(--t3);font-size:1.1rem;padding:0;flex-shrink:0;touch-action:none;">⠿</button><span style="flex:1;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(getExName(eid))}</span><button type="button" data-rm="${eid}" aria-label="Quitar ${esc(getExName(eid))}" style="background:var(--s3);border:none;border-radius:50%;width:32px;height:32px;flex-shrink:0;color:var(--er);cursor:pointer;">✕</button></div>`).join('')}</div></div>`;
   }
   function initOrdSort(){const el=document.getElementById('day-ord-list');if(!el||typeof Sortable==='undefined')return;Sortable.create(el,{handle:'.drag-handle',animation:150,ghostClass:'sortable-ghost',delay:150,delayOnTouchOnly:true,touchStartThreshold:3,onEnd:({oldIndex,newIndex})=>{if(oldIndex===newIndex)return;const[m]=orderedSelected.splice(oldIndex,1);orderedSelected.splice(newIndex,0,m);}});}
   function buildList(){const q=norm(exSearch.trim());let filtered=grpFilter==='all'?exercises:exercises.filter(e=>e.group===grpFilter);if(q)filtered=filtered.filter(e=>norm(e.name).includes(q)||norm(e.group).includes(q));return filtered.length?filtered.map(ex=>`<div class="ex-pick" data-tog="${ex.id}"><div class="ex-chk${selected.has(ex.id)?' on':''}" id="chk-${ex.id}">${selected.has(ex.id)?'✓':''}</div><div><div style="font-weight:600;font-size:.9rem;">${esc(ex.name)}</div><div class="tsm tmut">${esc(ex.group)} · ${esc(ex.material)}</div></div></div>`).join(''):`<div style="padding:16px;text-align:center;color:var(--t3);font-size:.85rem;">Sin resultados</div>`;}
@@ -1336,7 +1361,7 @@ function showDayModal(routineId,dayId=null,onDone=null){
       <div class="fg"><label class="fl">Ejercicios</label>
         <input id="day-ex-search" type="search" placeholder="Buscar ejercicio..." style="margin-bottom:8px;width:100%;padding:9px 12px;background:var(--s2);border:1px solid var(--b);border-radius:var(--r8);color:var(--t);font-size:.88rem;font-family:var(--fb);outline:none;box-sizing:border-box;" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
         <select id="day-grp" style="margin-bottom:8px;">${groups.map(g=>`<option value="${g}">${g==='all'?(t('lbl_all')+' grupos'):tg(g)}</option>`).join('')}</select>
-        <div id="ex-pick-list" style="max-height:200px;overflow-y:auto;border:1px solid var(--b);border-radius:var(--r8);padding:0 12px;">${buildList()}</div>
+        <div id="ex-pick-list" style="height:200px;overscroll-behavior:contain;overflow-y:auto;border:1px solid var(--b);border-radius:var(--r8);padding:0 12px;">${buildList()}</div>
         <small id="sel-ct">${selected.size} ejercicios seleccionados</small>
       </div>
       <div id="day-ord-wrap">${buildOrdList()}</div>
@@ -1350,6 +1375,8 @@ function showDayModal(routineId,dayId=null,onDone=null){
   document.getElementById('day-ex-search').addEventListener('input',e=>{exSearch=e.target.value;document.getElementById('ex-pick-list').innerHTML=buildList();attachPick();});
   document.getElementById('day-grp').addEventListener('change',e=>{grpFilter=e.target.value;document.getElementById('ex-pick-list').innerHTML=buildList();attachPick();});
   function refreshOrdWrap(){const w=document.getElementById('day-ord-wrap');if(w){w.innerHTML=buildOrdList();initOrdSort();}}
+  function removeEx(ids){ids.forEach(id=>selected.delete(id));orderedSelected=orderedSelected.filter(id=>selected.has(id));const l=document.getElementById('ex-pick-list');const top=l.scrollTop;l.innerHTML=buildList();l.scrollTop=top;attachPick();document.getElementById('sel-ct').textContent=`${selected.size} ejercicios seleccionados`;refreshOrdWrap();syncDay();}
+  document.getElementById('day-ord-wrap').addEventListener('click',e=>{const rm=e.target.closest('[data-rm]');if(rm)removeEx([rm.dataset.rm]);else if(e.target.closest('#day-clear'))removeEx([...selected]);});
   function attachPick(){const list=document.getElementById('ex-pick-list');if(!list)return;list.querySelectorAll('[data-tog]').forEach(item=>item.addEventListener('click',()=>{const eid=item.dataset.tog;if(selected.has(eid)){selected.delete(eid);orderedSelected=orderedSelected.filter(id=>id!==eid);}else{selected.add(eid);orderedSelected.push(eid);}const chk=document.getElementById('chk-'+eid);if(chk){chk.classList.toggle('on',selected.has(eid));chk.textContent=selected.has(eid)?'✓':'';}const sc=document.getElementById('sel-ct');if(sc)sc.textContent=`${selected.size} ejercicios seleccionados`;refreshOrdWrap();syncDay();}));}
   attachPick();
   document.getElementById('day-save').onclick=()=>{
@@ -1536,9 +1563,10 @@ document.getElementById('btn-add-ex').addEventListener('click',()=>{
   openModal(`<div class="mh"><span class="mt">Añadir ejercicio</span><button class="ico-btn" id="mc-x">✕</button></div>
     <input id="ae-q" type="search" placeholder="🔍 Buscar..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" style="width:100%;margin-bottom:10px;background:var(--s3);border:1px solid var(--b);border-radius:var(--r8);padding:9px 12px;color:var(--t);font-size:.95rem;font-family:var(--fb);outline:none;">
     <div class="fg mb12"><label class="fl">Filtrar grupo</label><select id="ae-grp"><option value="">${t('lbl_all')}</option>${groups.map(g=>`<option value="${esc(g)}">${esc(tg(g))}</option>`).join('')}</select></div>
-    <div id="ae-list">${exercises.map(ex=>`<div style="display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--b);cursor:pointer;touch-action:manipulation;" data-aeid="${ex.id}"><div style="flex:1;"><div style="font-weight:600;font-size:.9rem;">${esc(ex.name)}</div><div class="tsm tmut">${esc(tg(ex.group))} · ${esc(tm(ex.material))}</div></div><span style="color:var(--t2);font-size:1rem;line-height:1;">›</span></div>`).join('')}</div>`);
+    <div id="ae-list" class="pk-list">${exercises.map(ex=>`<div style="display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--b);cursor:pointer;touch-action:manipulation;" data-aeid="${ex.id}"><div style="flex:1;"><div style="font-weight:600;font-size:.9rem;">${esc(ex.name)}</div><div class="tsm tmut">${esc(tg(ex.group))} · ${esc(tm(ex.material))}</div></div><span style="color:var(--t2);font-size:1rem;line-height:1;">›</span></div>`).join('')}</div>`);
+  document.getElementById('m-inner').classList.add('picker');
   document.getElementById('mc-x').onclick=closeModal;
-  const filterList=()=>{const q=norm(document.getElementById('ae-q').value.trim());const grp=document.getElementById('ae-grp').value;document.querySelectorAll('[data-aeid]').forEach(item=>{const ex=getExById(item.dataset.aeid);const matchGrp=!grp||ex?.group===grp;const matchQ=!q||norm(ex?.name||'').includes(q);item.style.display=(matchGrp&&matchQ)?'flex':'none';});};
+  const filterList=()=>{document.getElementById('ae-list').scrollTop=0;const q=norm(document.getElementById('ae-q').value.trim());const grp=document.getElementById('ae-grp').value;document.querySelectorAll('[data-aeid]').forEach(item=>{const ex=getExById(item.dataset.aeid);const matchGrp=!grp||ex?.group===grp;const matchQ=!q||norm(ex?.name||'').includes(q);item.style.display=(matchGrp&&matchQ)?'flex':'none';});};
   document.getElementById('ae-grp').onchange=filterList;
   document.getElementById('ae-q').addEventListener('input',filterList);
   setTimeout(()=>document.getElementById('ae-q')?.focus(),80);
@@ -1703,73 +1731,51 @@ function _beepRest(){
 }
 document.getElementById('rest-close').addEventListener('click',()=>stopRest());
 document.querySelectorAll('.rest-chip').forEach(c=>c.addEventListener('click',()=>startRest(+c.dataset.rest)));
-// ── TECLADO iOS: handler único y definitivo ───────────────────────────────────
-// Estrategia: en lugar de manipular posiciones CSS complejas, usamos
-// position:fixed en #app ajustado al visual viewport. Es el único método
-// que funciona en todos los casos en iOS Safari/PWA sin efectos secundarios.
+// ── TECLADO (iOS/Android) ─────────────────────────────────────────────────────
+// Con el teclado abierto, la app y los modales se ajustan a la zona visible
+// (visualViewport) y el campo que se está usando se mantiene a la vista.
 (function(){
-  if(!window.visualViewport)return;
   const vv=window.visualViewport;
+  if(!vv)return;
+  let full=Math.max(window.innerHeight,vv.height),width=vv.width,open=false,lastH=0;
 
-  function onKbChange(){
-    const app=document.getElementById('app');
-    const bnav=document.getElementById('bnav');
-    const footer=document.getElementById('sess-footer');
-    const mbox=document.querySelector('#mo.on .m-box');
-    const kbH=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
-    const isKb=kbH>80;
-
-    // 1. Ajustar altura de #app al visual viewport visible
-    if(app)app.style.height=vv.height+'px';
-
-    // 2. Ocultar tabbar cuando el teclado está abierto
-    if(bnav)bnav.style.display=isKb?'none':'';
-
-    // 3. Footer de sesión (Descartar/Guardar): anclarlo encima del teclado
-    if(footer){
-      if(isKb){
-        const fh=footer.offsetHeight||56;
-        footer.style.position='fixed';
-        footer.style.bottom='0';
-        footer.style.top='';
-        footer.style.left='0';
-        footer.style.right='0';
-        footer.style.zIndex='25';
-        footer.style.transform=`translateY(-${kbH}px)`;
-      } else {
-        footer.style.position='';
-        footer.style.bottom='';
-        footer.style.top='';
-        footer.style.left='';
-        footer.style.right='';
-        footer.style.zIndex='';
-        footer.style.transform='';
-      }
-    }
-
-    // 4. Modales: limitar altura al viewport visible para que el scroll funcione
-    if(mbox){
-      mbox.style.maxHeight=isKb?(vv.height-24)+'px':'';
-    }
-
-    // 5. Scroll al input activo para que siempre sea visible
-    if(isKb){
-      setTimeout(()=>{
-        const el=document.activeElement;
-        if(el&&el.matches('input,textarea,select'))el.scrollIntoView({block:'nearest',behavior:'smooth'});
-      },100);
-    }
+  function reveal(){
+    const el=document.activeElement;
+    if(!open||!el||!el.matches('input,textarea,select'))return;
+    const box=el.closest('.m-box,#mc-wrap,#ws,#auth-s');
+    if(!box||box.classList.contains('picker'))return;
+    const b=box.getBoundingClientRect(),r=el.getBoundingClientRect();
+    if(el.type==='search')box.scrollTop+=r.top-b.top-(box.id==='mc-wrap'?8:34);
+    else if(r.top<b.top+8||r.bottom>b.bottom-8)box.scrollTop+=r.top-b.top-(b.height-r.height)/2;
   }
 
-  vv.addEventListener('resize',onKbChange);
-  vv.addEventListener('scroll',onKbChange);
+  function update(){
+    if(vv.scale>1.01)return; // zoom manual con los dedos: no tocar nada
+    if(Math.abs(vv.width-width)>1){width=vv.width;full=Math.max(window.innerHeight,vv.height);}
+    full=Math.max(full,vv.height);
+    const was=open;
+    open=full-vv.height>120;
+    document.body.classList.toggle('kb',open);
+    const app=document.getElementById('app'),mo=document.getElementById('mo');
+    [app,document.getElementById('ws'),document.getElementById('auth-s')].forEach(el=>{
+      el.style.position=open?'relative':'';
+      el.style.top=open?vv.offsetTop+'px':'';
+      el.style.height=open?vv.height+'px':'';
+    });
+    mo.style.top=open?vv.offsetTop+'px':'';
+    mo.style.height=open?vv.height+'px':'';
+    mo.style.bottom=open?'auto':'';
+    if(was&&!open)window.scrollTo(0,0);
+    if(open&&(!was||vv.height!==lastH))setTimeout(reveal,60);
+    lastH=vv.height;
+  }
 
-  // Scroll al input al cambiar de campo con el teclado ya abierto
-  document.addEventListener('focusin',e=>{
-    if(!e.target.matches('input,textarea,select'))return;
-    const kbH=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
-    if(kbH>80)setTimeout(()=>e.target.scrollIntoView({block:'nearest',behavior:'smooth'}),80);
-  });
+  vv.addEventListener('resize',update);
+  vv.addEventListener('scroll',update);
+  document.addEventListener('focusin',()=>setTimeout(reveal,60));
+  document.addEventListener('input',e=>{if(e.target.type==='search')reveal();});
+  // la tecla "Buscar" del teclado lo cierra para ver todos los resultados
+  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.type==='search'){e.preventDefault();e.target.blur();}});
 })();
 document.getElementById('btn-info-1rm')?.addEventListener('click',()=>{
   openModal(`<div class="mh"><span class="mt">1RM — Repetición Máxima</span><button class="ico-btn" id="mc-x">✕</button></div>
@@ -1936,10 +1942,11 @@ function showProgExPicker(){
   openModal(`<div class="mh"><span class="mt">Seleccionar ejercicio</span><button class="ico-btn" id="mc-x">✕</button></div>
     <input id="pex-q" type="search" placeholder="🔍 Buscar..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" style="width:100%;margin-bottom:10px;background:var(--s3);border:1px solid var(--b);border-radius:var(--r8);padding:9px 12px;color:var(--t);font-size:.95rem;font-family:var(--fb);outline:none;">
     <div class="fg mb12"><label class="fl">Filtrar grupo</label><select id="pex-grp"><option value="">${t('lbl_all')}</option>${groups.map(g=>`<option value="${esc(g)}">${esc(tg(g))}</option>`).join('')}</select></div>
-    <div id="pex-list">${rowHTML(exercises)}</div>`);
+    <div id="pex-list" class="pk-list">${rowHTML(exercises)}</div>`);
   document.getElementById('mc-x').onclick=closeModal;
+  document.getElementById('m-inner').classList.add('picker');
   const attachClicks=()=>document.getElementById('pex-list').querySelectorAll('[data-pex]').forEach(el=>el.addEventListener('click',()=>{setProgEx(el.dataset.pex);closeModal();}));
-  const filterList=()=>{const q=norm(document.getElementById('pex-q').value.trim());const grp=document.getElementById('pex-grp').value;filtered=exercises.filter(e=>{const mq=!q||norm(e.name).includes(q)||norm(e.group).includes(q);const mg=!grp||e.group===grp;return mq&&mg;});document.getElementById('pex-list').innerHTML=rowHTML(filtered);attachClicks();};
+  const filterList=()=>{const q=norm(document.getElementById('pex-q').value.trim());const grp=document.getElementById('pex-grp').value;filtered=exercises.filter(e=>{const mq=!q||norm(e.name).includes(q)||norm(e.group).includes(q);const mg=!grp||e.group===grp;return mq&&mg;});document.getElementById('pex-list').innerHTML=rowHTML(filtered);document.getElementById('pex-list').scrollTop=0;attachClicks();};
   document.getElementById('pex-grp').onchange=filterList;
   document.getElementById('pex-q').addEventListener('input',filterList);
   setTimeout(()=>document.getElementById('pex-q')?.focus(),80);
