@@ -1,4 +1,4 @@
-const CACHE = 'corpus-v24';
+const CACHE = 'corpus-v25';
 const ASSETS = ['/', '/index.html', '/manifest.json', '/privacy.html', '/assets/icon-180.png', '/assets/icon-192.png', '/assets/icon-512.png'];
 
 self.addEventListener('install', e => {
