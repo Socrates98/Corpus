@@ -919,8 +919,8 @@ function schedSync(){
 function upgradeEx(list){
   let changed=false;
   const old={e66:'Elevación de talones de pie',e66b:'Elevación de talones sentado'};
-  const out=list.map(e=>{if(old[e.id]&&e.group==='Piernas'){const d=DEFAULT_EX.find(x=>x.id===e.id);changed=true;return{...e,group:'Gemelos',name:e.name===old[e.id]?d.name:e.name,alternatives:d.alternatives};}return e;});
-  const ids=new Set(out.map(e=>e.id)),names=new Set(out.map(e=>e.name.toLowerCase()));
+  const out=list.filter(Boolean).map(e=>{if(old[e.id]&&e.group==='Piernas'){const d=DEFAULT_EX.find(x=>x.id===e.id);changed=true;return{...e,group:'Gemelos',name:e.name===old[e.id]?d.name:e.name,alternatives:d.alternatives};}return e;});
+  const ids=new Set(out.map(e=>e.id)),names=new Set(out.map(e=>String(e.name||'').toLowerCase()));
   DEFAULT_EX.forEach(d=>{if(!ids.has(d.id)&&!names.has(d.name.toLowerCase())){out.push(d);changed=true;}});
   return{list:out,changed};
 }
@@ -1185,10 +1185,17 @@ function boot(){
       const prevUid=S.get('gym_uid','');
       if(prevUid&&prevUid!==user.uid){_noSync=true;S.set('gym_sessions',[]);S.set('gym_routines',[]);S.set('gym_exercises',null);S.set('gym_user','');_noSync=false;}
       S.set('gym_uid',user.uid);
-      const loadResult=await loadFromFS(user.uid);
       // null = new user (doc doesn't exist), migrate local data
       // false = Firestore error, skip migration to avoid overwriting cloud data
-      if(loadResult===null){const hasLocal=getSess().length>0||(getRoutines()?.length>0)||(getEx()&&!DEFAULT_IDS.has(getEx()?.[0]?.id));if(hasLocal)await migrateLocalToFS(user.uid);}
+      const afterLoad=async res=>{if(res===null){const hasLocal=getSess().length>0||(getRoutines()?.length>0)||(getEx()&&!DEFAULT_IDS.has(getEx()?.[0]?.id));if(hasLocal)await migrateLocalToFS(user.uid);}};
+      // si la nube no contesta, la app abre igual con los datos del móvil
+      const loading=loadFromFS(user.uid);
+      const loadResult=await Promise.race([loading,new Promise(r=>setTimeout(()=>r('slow'),5000))]);
+      if(loadResult==='slow'){
+        _syncBlocked=true; // no subir nada hasta haber leído la nube
+        toast('Sin respuesta de la nube — usando los datos de este móvil','err');
+        loading.then(async res=>{if(res===false)return;_syncBlocked=false;await afterLoad(res);schedSync();switchTab(curTab);});
+      }else await afterLoad(loadResult);
       const name=getUser()||user.displayName||user.email.split('@')[0];
       if(!getUser()){_noSync=true;S.set('gym_user',name);_noSync=false;}
       document.getElementById('app').hidden=false;
