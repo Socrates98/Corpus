@@ -1281,9 +1281,14 @@ function showExModal(id=null){
       <div class="flex gap8"><div class="fg" style="flex:1;"><label class="fl">Grupo *</label><select id="ei-g">${GROUPS.map(g=>`<option value="${g}"${ex?.group===g?' selected':''}>${tg(g)}</option>`).join('')}</select></div><div class="fg" style="flex:1;"><label class="fl">Material *</label><select id="ei-m">${MATERIALS.map(m=>`<option value="${m}"${ex?.material===m?' selected':''}>${tm(m)}</option>`).join('')}</select></div></div>
       <div class="fg"><label class="fl">Vídeo (opcional)</label><input id="ei-v" type="url" value="${ex?.videoUrl?esc(ex.videoUrl):''}" placeholder="https://youtube.com/..."></div>
       <div class="fg"><label class="fl">Alternativas (una por línea)</label><textarea id="ei-a" rows="3">${ex?.alternatives?.join('\n')||''}</textarea></div>
-      <div style="display:flex;gap:8px;">${ex&&!DEFAULT_IDS.has(ex.id)?`<button class="btn btn-d btn-sm" id="ei-del">Borrar</button>`:''}<button class="btn btn-p" id="ei-save" style="flex:1;">${ex?'Guardar cambios':'Añadir'}</button></div>
+      <div style="display:flex;gap:8px;">${ex&&!DEFAULT_IDS.has(ex.id)?`<button class="btn btn-d btn-sm" id="ei-del">Borrar</button>`:''}<button class="btn btn-p need" id="ei-save" disabled style="flex:1;">${ex?'Guardar cambios':'Añadir'}</button></div>
     </div>`);
   armDirty(()=>['ei-n','ei-g','ei-m','ei-v','ei-a'].map(i=>document.getElementById(i)?.value));
+  // en gris hasta que haya un cambio (y un nombre)
+  const exState=()=>JSON.stringify(['ei-n','ei-g','ei-m','ei-v','ei-a'].map(i=>document.getElementById(i).value.trim()));
+  const exBase=exState();
+  const syncEx=()=>{document.getElementById('ei-save').disabled=!document.getElementById('ei-n').value.trim()||exState()===exBase;};
+  ['ei-n','ei-g','ei-m','ei-v','ei-a'].forEach(i=>['input','change'].forEach(ev=>document.getElementById(i).addEventListener(ev,syncEx)));
   document.getElementById('mc-x').onclick=()=>warnClose();
   document.getElementById('ei-save').onclick=()=>{
     const name=document.getElementById('ei-n').value.trim();if(!name){document.getElementById('ei-n').focus();return;}
@@ -1356,8 +1361,11 @@ document.getElementById('btn-new-routine').addEventListener('click',()=>{logEv('
   };
   setTimeout(()=>document.getElementById('rt-n')?.focus(),80);
 });
+let _rtBase='';
 function showEditRoutineModal(rid,nameDraft){
   const r=getRoutines().find(r=>r.id===rid);if(!r)return;
+  // nameDraft solo llega al volver de editar un día: la referencia es la de la apertura
+  if(nameDraft===undefined)_rtBase=JSON.stringify([r.name,r.days]);
   const icoEdit='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
   const icoDel='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>';
   const dayRows=r.days.map(d=>{const names=d.exerciseIds.map(eid=>{const ex=getExById(eid);return ex?esc(ex.name):'?';});
@@ -1371,7 +1379,7 @@ function showEditRoutineModal(rid,nameDraft){
   const curName=()=>document.getElementById('rt-n')?.value??r.name;
   const reopen=nm=>()=>showEditRoutineModal(rid,nm);
   armDirty(()=>[document.getElementById('rt-n')?.value]);
-  const _rtSync2=()=>{document.getElementById('rt-save').disabled=!document.getElementById('rt-n').value.trim();};
+  const _rtSync2=()=>{const n=document.getElementById('rt-n').value.trim();document.getElementById('rt-save').disabled=!n||JSON.stringify([n,r.days])===_rtBase;};
   document.getElementById('rt-n').addEventListener('input',_rtSync2);_rtSync2();
   document.getElementById('mc-x').onclick=()=>warnClose();
   document.getElementById('rt-add-day').onclick=()=>{const nm=curName();showDayModal(rid,null,reopen(nm));};
@@ -1393,7 +1401,7 @@ function showDayModal(routineId,dayId=null,onDone=null){
     if(!orderedSelected.length)return'';
     return`<div style="margin-top:4px;"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;"><label class="fl">Ejercicios del día</label><button type="button" id="day-clear" style="background:none;border:none;color:var(--er);font-size:.78rem;font-weight:600;padding:6px 0 6px 12px;cursor:pointer;">Quitar todos</button></div><div id="day-ord-list">${orderedSelected.map(eid=>`<div class="day-ord-item" data-eid="${eid}" style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--s2);border-radius:var(--r8);margin-bottom:4px;"><button class="drag-handle" style="background:none;border:none;cursor:grab;color:var(--t3);font-size:1.1rem;padding:0;flex-shrink:0;touch-action:none;">⠿</button><span style="flex:1;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(getExName(eid))}</span><button type="button" data-rm="${eid}" aria-label="Quitar ${esc(getExName(eid))}" style="background:var(--s3);border:none;border-radius:50%;width:32px;height:32px;flex-shrink:0;color:var(--er);cursor:pointer;">✕</button></div>`).join('')}</div></div>`;
   }
-  function initOrdSort(){const el=document.getElementById('day-ord-list');if(!el||typeof Sortable==='undefined')return;Sortable.create(el,{handle:'.drag-handle',animation:150,ghostClass:'sortable-ghost',delay:150,delayOnTouchOnly:true,touchStartThreshold:3,onEnd:({oldIndex,newIndex})=>{if(oldIndex===newIndex)return;const[m]=orderedSelected.splice(oldIndex,1);orderedSelected.splice(newIndex,0,m);}});}
+  function initOrdSort(){const el=document.getElementById('day-ord-list');if(!el||typeof Sortable==='undefined')return;Sortable.create(el,{handle:'.drag-handle',animation:150,ghostClass:'sortable-ghost',delay:150,delayOnTouchOnly:true,touchStartThreshold:3,onEnd:({oldIndex,newIndex})=>{if(oldIndex===newIndex)return;const[m]=orderedSelected.splice(oldIndex,1);orderedSelected.splice(newIndex,0,m);syncDay();}});}
   function buildList(){const q=norm(exSearch.trim());let filtered=grpFilter==='all'?exercises:exercises.filter(e=>e.group===grpFilter);if(q)filtered=filtered.filter(e=>norm(e.name).includes(q)||norm(e.group).includes(q));return filtered.length?filtered.map(ex=>`<div class="ex-pick" data-tog="${ex.id}"><div class="ex-chk${selected.has(ex.id)?' on':''}" id="chk-${ex.id}">${selected.has(ex.id)?'✓':''}</div><div><div style="font-weight:600;font-size:.9rem;">${esc(ex.name)}</div><div class="tsm tmut">${esc(ex.group)} · ${esc(ex.material)}</div></div></div>`).join(''):`<div style="padding:16px;text-align:center;color:var(--t3);font-size:.85rem;">Sin resultados</div>`;}
   openModal(`<div class="mh"><span class="mt">${day?'Editar día':'Nuevo día'}</span><button class="ico-btn" id="mc-x">✕</button></div>
     <div class="flex fc gap16">
@@ -1407,7 +1415,7 @@ function showDayModal(routineId,dayId=null,onDone=null){
       <div id="day-ord-wrap">${buildOrdList()}</div>
       <button class="btn btn-p btn-full need" id="day-save" disabled style="font-family:var(--ff);font-weight:700;">${day?'Guardar día':'Añadir día'}</button>
     </div>`);
-  const syncDay=()=>{const b=document.getElementById('day-save');if(b)b.disabled=!(document.getElementById('day-n').value.trim()&&selected.size>0);};
+  const syncDay=()=>{const b=document.getElementById('day-save');if(!b)return;const n=document.getElementById('day-n').value.trim();const same=!!day&&n===day.name&&orderedSelected.join()===day.exerciseIds.join();b.disabled=!n||!selected.size||same;};
   document.getElementById('day-n').addEventListener('input',syncDay);syncDay();
   initOrdSort();
   armDirty(()=>[document.getElementById('day-n')?.value,orderedSelected.join(','),[...selected].sort().join(',')]);
