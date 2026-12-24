@@ -189,6 +189,26 @@ body{touch-action:manipulation;}
 .sets-tbl tr:last-child td{border-bottom:none;}
 .set-n{color:var(--t3);font-size:.72rem;font-weight:600;width:24px;text-align:center;}
 .set-inp{background:var(--s3);border:1px solid transparent;border-radius:var(--r8);padding:5px 4px;color:var(--t);font-size:1rem;font-family:var(--fb);font-variant-numeric:tabular-nums;width:68px;min-height:40px;text-align:center;-webkit-appearance:none;appearance:none;outline:none;transition:border-color .15s;touch-action:manipulation;}
+.sets-tbl .set-inp{padding:5px 2px;}
+/* móviles estrechos: la fila de la serie tiene que caber sin desplazarse */
+@media (max-width:429px){
+  .sets-tbl th{padding-left:6px;padding-right:6px;}
+  .sets-tbl td,.sets-tbl tbody td,.sets-tbl tfoot td{padding:8px 3px!important;}
+  .sets-tbl td:first-child,.sets-tbl th:first-child{padding-left:8px!important;}
+  .sets-tbl .set-inp[data-f="weight"]{width:60px!important;}
+  .sets-tbl .set-inp[data-f="reps"]{width:40px!important;}
+  .sets-tbl .set-inp[data-f="rir"]{width:34px!important;}
+  .sets-tbl .step-btn{width:22px;}
+  .set-acts{position:relative;gap:2px!important;}
+  .set-acts .ico-btn{width:30px;border-radius:10px;}
+  .set-acts .pr-badge{position:absolute;top:-7px;left:0;z-index:1;}
+}
+@media (max-width:389px){
+  .sets-tbl .set-inp[data-f="weight"]{width:56px!important;}
+  .sets-tbl .set-inp[data-f="reps"]{width:36px!important;}
+  .sets-tbl .set-inp[data-f="rir"]{width:30px!important;}
+  .sets-tbl .step-btn{width:20px;}
+}
 .sets-tbl tbody tr:focus-within{background:rgba(201,247,49,.05);}
 .set-inp:focus{border-color:var(--a);box-shadow:0 0 0 2px rgba(201,247,49,.18);}
 .sets-tbl th.col-active{color:var(--a)!important;}
@@ -635,24 +655,6 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
           </div>
         </div>
 
-        <div class="card mb16" hidden id="push-card">
-          <div class="card-title mb8">Recordatorios push</div>
-          <p class="tsm tmut mb12">Recibe recordatorios para entrenar directamente en tu iPhone.</p>
-          <div id="ios-warn" hidden style="background:var(--wa2);border:1px solid var(--wa);border-radius:var(--r8);padding:10px 12px;margin-bottom:12px;font-size:.82rem;color:var(--wa);">⚠️ Añade a pantalla de inicio primero: <strong>Compartir → Añadir a pantalla de inicio</strong></div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-            <div>
-              <div style="font-size:.9rem;font-weight:600;">Activar recordatorios</div>
-              <div class="tsm tmut" style="margin-top:3px;" id="ns-txt">Sin activar</div>
-            </div>
-            <label class="tog-sw"><input type="checkbox" id="notif-chk"><span class="tog-track"></span></label>
-          </div>
-          <div id="ns-box" hidden style="margin-top:8px;"></div>
-          <div style="margin-top:10px;">
-            <button class="btn btn-g btn-sm" id="btn-notif-help">¿Cómo activar?</button>
-          </div>
-        </div>
-
-
         <div class="card mb16">
           <div class="card-title mb8">Ayuda</div>
           <button class="btn btn-g btn-sm" id="btn-how-help">¿Cómo usar la app?</button>
@@ -714,7 +716,6 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore-compat.js"></script>
@@ -722,7 +723,6 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
 
 <script>
 /* ═══ 1. CONSTANTES ═══ */
-const ONESIGNAL_APP_ID='1b6ce77e-35f0-4c91-a624-c8869f634446';
 const GROUPS=['Pecho','Espalda','Hombros','Bíceps','Tríceps','Piernas','Gemelos','Glúteos','Abdominales','Cardio'];
 const MATERIALS=['Barra','Mancuernas','Máquina','Peso corporal','Polea','Kettlebell','Banda elástica','Otro'];
 const GROUPS_EN={'Pecho':'Chest','Espalda':'Back','Hombros':'Shoulders','Bíceps':'Biceps','Tríceps':'Triceps','Piernas':'Legs','Gemelos':'Calves','Glúteos':'Glutes','Abdominales':'Core','Cardio':'Cardio'};
@@ -1078,7 +1078,7 @@ function launchApp(name){
   document.getElementById('hdr-user').textContent=shortName(name);
   document.getElementById('session-date').value=today();
   document.getElementById('set-name').value=name;
-  applyLang();initOneSignal();updateHowBar();
+  applyLang();updateHowBar();
   const _hasDraft=loadSessDraft();
   if(_hasDraft){toast('Entreno recuperado','a');logEv('session_draft_restored',{exercises:activeSession.exercises.length});}
   requestAnimationFrame(()=>{movePill('session');if(_hasDraft)renderSession();});
@@ -1316,7 +1316,7 @@ function renderRoutines(){
   const routines=getRoutines();const container=document.getElementById('rt-list');
   if(!routines.length){container.innerHTML=`<div class="empty"><div class="empty-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--t3)" stroke-width="1.4" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="2.5"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg></div><div class="empty-t">Sin rutinas</div><p class="empty-s">Pulsa "+ Rutina" para crear la primera</p></div>`;return;}
   container.innerHTML=routines.map(r=>`<div class="rt-card">
-    <div class="rt-hdr" data-rtog="${r.id}"><span class="rt-name">${esc(r.name)}</span><span class="tsm tmut">${r.days.length} días</span>
+    <div class="rt-hdr" data-rtog="${r.id}"><span class="rt-name">${esc(r.name)}</span><span class="tsm tmut">${r.days.length} ${r.days.length===1?'día':'días'}</span>
       <button class="ico-btn" data-redit="${r.id}" title="Editar"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
       <button class="ico-btn" data-rdup="${r.id}" title="Duplicar"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
       <button class="ico-btn" data-rdel="${r.id}" title="Eliminar"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg></button>
@@ -2202,7 +2202,6 @@ function renderSettings(){
   const t=getTheme();document.querySelectorAll('.theme-btn').forEach(b=>b.classList.toggle('on',b.dataset.th===t));
   const langSel=document.getElementById('lang-sel');
   if(langSel){langSel.value=_lang;if(!langSel._init){langSel._init=true;langSel.onchange=()=>setLang(langSel.value);}}
-  checkIOSPWA();refreshNotifStatus();
   const emailEl=document.getElementById('set-email');if(emailEl&&auth.currentUser)emailEl.textContent=auth.currentUser.email;
   const reloadBtn=document.getElementById('btn-reload-cloud');
   if(reloadBtn&&!reloadBtn._init){reloadBtn._init=true;reloadBtn.onclick=async()=>{
@@ -2297,40 +2296,6 @@ document.getElementById('btn-save-name').addEventListener('click',()=>{
   setUser(v);document.getElementById('hdr-user').textContent=shortName(v);toast('Nombre actualizado','ok');
 });
 
-
-/* ═══ 17. NOTIFICACIONES ═══ */
-function checkIOSPWA(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);document.getElementById('ios-warn').hidden=!(ios&&window.navigator.standalone!==true);}
-function refreshNotifStatus(){
-  const txt=document.getElementById('ns-txt');if(!txt)return;
-  const p=typeof Notification!=='undefined'?Notification.permission:'unsupported';
-  if(p==='granted'){txt.textContent='🟢 Activadas';txt.style.color='var(--ok)';}
-  else if(p==='denied'){txt.textContent='🔴 Bloqueadas (actívalas en Ajustes)';txt.style.color='var(--er)';}
-  else{txt.textContent='Sin activar';txt.style.color='';}
-  const chk=document.getElementById('notif-chk');if(chk)chk.checked=(p==='granted');
-}
-let _osInit=false;
-function initOneSignal(){
-  if(_osInit)return;_osInit=true;
-  window.OneSignalDeferred=window.OneSignalDeferred||[];
-  window.OneSignalDeferred.push(async function(OneSignal){
-    try{await OneSignal.init({appId:ONESIGNAL_APP_ID,notifyButton:{enable:false},allowLocalhostAsSecureOrigin:true,serviceWorkerParam:{scope:'/Corpus/'}});const name=getUser();if(name){let did=S.get('gym_did');if(!did){did=uid();S.set('gym_did',did);}await OneSignal.User.addTag('username',name).catch(()=>{});}
-    }catch(e){console.warn('OneSignal:',e);}refreshNotifStatus();
-  });
-}
-document.getElementById('notif-chk').addEventListener('change',async function(){
-  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-  if(ios&&window.navigator.standalone!==true){this.checked=false;toast('Añade la app a la pantalla de inicio primero','err');return;}
-  if(typeof Notification==='undefined'){this.checked=false;toast('Navegador no soportado','err');return;}
-  if(Notification.permission==='denied'){this.checked=false;toast('Bloqueadas — actívalas en Ajustes del iPhone','err');return;}
-  try{if(window.OneSignal?.Notifications)await window.OneSignal.Notifications.requestPermission();else await Notification.requestPermission();refreshNotifStatus();if(Notification.permission==='granted')toast('¡Recordatorios activados!','a');}
-  catch{this.checked=false;toast('No se pudo activar','err');}
-});
-document.getElementById('btn-notif-help').addEventListener('click',()=>{
-  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-  openModal(`<div class="mh"><span class="mt">Activar notificaciones</span><button class="ico-btn" id="mc-x">✕</button></div>
-    <div class="flex fc gap16">${ios?`<div style="background:var(--wa2);border:1px solid var(--wa);border-radius:var(--r12);padding:16px;"><div style="font-family:var(--ff);font-weight:700;margin-bottom:10px;">📱 iPhone / iPad</div><ol style="font-size:.88rem;line-height:2;padding-left:18px;"><li>Abre esta página en <strong>Safari</strong></li><li>Toca <strong>🔗 Compartir</strong></li><li>Selecciona <strong>"Añadir a pantalla de inicio"</strong></li><li>Ábrela desde la pantalla de inicio</li><li>Pulsa <strong>"Activar"</strong></li></ol></div>`:''}<div class="card"><div class="card-title mb8">🔴 Si están bloqueadas</div><p class="tsm tmut">iPhone: <strong>Ajustes → Notificaciones → Corpus</strong>.<br>Android: <strong>Ajustes del sitio → Notificaciones → Permitir</strong>.</p></div></div>`);
-  document.getElementById('mc-x').onclick=closeModal;
-});
 
 /* ═══ 18. CONFIRMAR ═══ */
 /* opts: {label:'Cargar', danger:false, onCancel:fn} — por defecto botón rojo "Confirmar" (acciones destructivas) */
