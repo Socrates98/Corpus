@@ -167,17 +167,6 @@ body.kb .m-box.picker .fg>.fl{display:none;}
 input,select,textarea{font-size:16px!important;}
 body{touch-action:manipulation;}
 
-/* App instalada en iOS: inset:0 y svh se quedan cortos (queda una franja abajo);
-   100vh sí mide la pantalla completa. */
-@supports (-webkit-touch-callout:none){
-  @media (display-mode:standalone){
-    body{bottom:auto;height:100vh;}
-    #app,#ws,#auth-s{height:100vh;}
-    #mo,#cfull{bottom:auto;height:100vh;}
-    body::after{inset:calc(100vh - env(safe-area-inset-bottom,0px)) 0 auto;}
-  }
-}
-
 /* ══ SESION ══ */
 .sess-top{display:flex;align-items:center;gap:8px;margin-bottom:22px;flex-wrap:wrap;justify-content:flex-end;}
 .sess-date-lbl{flex:1;font-size:.82rem;color:var(--t2);font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:5px;user-select:none;}
