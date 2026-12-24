@@ -408,6 +408,10 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
           <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
           Continuar con Google
         </button>
+        <button class="auth-google-btn auth-apple-btn" id="btn-apple1" hidden>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.78c.02 2.6 2.28 3.47 2.3 3.48-.02.06-.36 1.24-1.19 2.45-.72 1.05-1.47 2.09-2.64 2.11-1.16.02-1.53-.69-2.85-.69s-1.73.67-2.83.71c-1.13.04-2-1.13-2.72-2.18-1.48-2.14-2.62-6.05-1.09-8.69.75-1.31 2.1-2.14 3.57-2.16 1.11-.02 2.16.75 2.85.75.68 0 1.96-.93 3.3-.79.56.02 2.14.23 3.15 1.71-.08.05-1.88 1.1-1.85 3.3zM14.2 6.36c.6-.73 1.01-1.74.9-2.75-.87.04-1.92.58-2.54 1.31-.56.64-1.05 1.68-.92 2.66.97.08 1.96-.49 2.56-1.22z"/></svg>
+          Continuar con Apple
+        </button>
         <p class="auth-switch">¿Sin cuenta? <button class="auth-link" id="btn-to-reg">Crear una →</button></p>
       </div>
     </div>
@@ -447,6 +451,10 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
         <button class="auth-google-btn" id="btn-google2">
           <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
           Continuar con Google
+        </button>
+        <button class="auth-google-btn auth-apple-btn" id="btn-apple2" hidden>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.78c.02 2.6 2.28 3.47 2.3 3.48-.02.06-.36 1.24-1.19 2.45-.72 1.05-1.47 2.09-2.64 2.11-1.16.02-1.53-.69-2.85-.69s-1.73.67-2.83.71c-1.13.04-2-1.13-2.72-2.18-1.48-2.14-2.62-6.05-1.09-8.69.75-1.31 2.1-2.14 3.57-2.16 1.11-.02 2.16.75 2.85.75.68 0 1.96-.93 3.3-.79.56.02 2.14.23 3.15 1.71-.08.05-1.88 1.1-1.85 3.3zM14.2 6.36c.6-.73 1.01-1.74.9-2.75-.87.04-1.92.58-2.54 1.31-.56.64-1.05 1.68-.92 2.66.97.08 1.96-.49 2.56-1.22z"/></svg>
+          Continuar con Apple
         </button>
         <p class="auth-switch">¿Ya tienes cuenta? <button class="auth-link" id="btn-to-login">← Entrar</button></p>
       </div>
@@ -1091,6 +1099,10 @@ function showAuthScreen(){
   if(!_authHInit){_authHInit=true;initAuthHandlers();}
   setTimeout(()=>document.getElementById('auth-email')?.focus(),200);
 }
+// Acceso con Apple: solo en iPhone/iPad. Poner a true cuando exista la cuenta de
+// desarrollador y el proveedor Apple esté activado en la consola de Firebase.
+const APPLE_LOGIN=false;
+const IS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function initAuthHandlers(){
   const authErrMsgs={'auth/user-not-found':'No existe una cuenta con ese email.','auth/wrong-password':'Contraseña incorrecta.','auth/invalid-credential':'Email o contraseña incorrectos.','auth/too-many-requests':'Demasiados intentos. Espera un momento.','auth/email-already-in-use':'Ya existe una cuenta con ese email.','auth/invalid-email':'Email inválido.','auth/weak-password':'Contraseña demasiado débil (mín. 6 caracteres).','auth/popup-closed-by-user':'Inicio con Google cancelado.','auth/account-exists-with-different-credential':'Ya existe una cuenta con ese email.','auth/network-request-failed':'Sin conexión. Comprueba tu red.','auth/user-disabled':'Esta cuenta ha sido desactivada.','auth/operation-not-allowed':'Método de inicio de sesión no disponible.'};
   // Panel toggle
@@ -1156,25 +1168,28 @@ function initAuthHandlers(){
   document.getElementById('btn-auth-reg').addEventListener('click',doRegister);
   document.getElementById('auth-pass2').addEventListener('keydown',e=>{if(e.key==='Enter')doRegister();});
   // Google Sign-In
-  const doGoogle=async(errElId)=>{
+  const doProvider=async(provider,label,errElId)=>{
     const errEl=document.getElementById(errElId);if(errEl)errEl.hidden=true;
     try{
-      const provider=new firebase.auth.GoogleAuthProvider();
       await auth.signInWithPopup(provider);
       // onAuthStateChanged handles the rest
     }catch(e){
       if(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request'||e.code==='auth/popup-blocked')return;
-      if(errEl){errEl.textContent=authErrMsgs[e.code]||'Error con Google.';errEl.hidden=false;}
+      if(errEl){errEl.textContent=authErrMsgs[e.code]||`Error con ${label}.`;errEl.hidden=false;}
     }
   };
+  const doGoogle=errElId=>doProvider(new firebase.auth.GoogleAuthProvider(),'Google',errElId);
+  const doApple=errElId=>{const p=new firebase.auth.OAuthProvider('apple.com');p.addScope('email');p.addScope('name');return doProvider(p,'Apple',errElId);};
   document.getElementById('btn-google1').addEventListener('click',()=>doGoogle('auth-err1'));
   document.getElementById('btn-google2').addEventListener('click',()=>doGoogle('auth-err2'));
+  [1,2].forEach(n=>{const b=document.getElementById('btn-apple'+n);b.hidden=!(APPLE_LOGIN&&IS_IOS);b.addEventListener('click',()=>doApple('auth-err'+n));});
 }
 window.addEventListener('online',()=>toast('Conexión restaurada','ok'));
 window.addEventListener('offline',()=>toast('Sin conexión — tus datos se guardarán al volver','err'));
 let _booted=false;
 function boot(){
   applyTheme(getTheme());
+  if(sessionStorage.getItem('corpus_deleted')){sessionStorage.removeItem('corpus_deleted');setTimeout(()=>toast('Cuenta eliminada correctamente','ok'),2600);}
   auth.onAuthStateChanged(async user=>{
     if(!_booted){
       _booted=true;
@@ -2217,27 +2232,52 @@ function renderSettings(){
   const delAccBtn=document.getElementById('btn-delete-account');
   if(delAccBtn&&!delAccBtn._init){delAccBtn._init=true;delAccBtn.onclick=()=>confirmAction(
     '¿Eliminar tu cuenta? Se borrarán TODOS tus datos: sesiones, ejercicios y rutinas. Esta acción es irreversible.',
-    async()=>{
-      const user=auth.currentUser;if(!user)return;
-      delAccBtn.disabled=true;delAccBtn.textContent='Eliminando...';
-      try{
-        try{await db.collection('users').doc(user.uid).delete();}catch(e){console.warn('Firestore delete:',e);}
-        await user.delete();
-        try{localStorage.clear();}catch(e){}
-        activeSession={exercises:[]};activeExIdx=0;stopRest();
-        document.getElementById('app').hidden=true;
-        showAuthScreen();
-        toast('Cuenta eliminada correctamente','ok');
-      }catch(e){
-        if(e.code==='auth/requires-recent-login'){
-          toast('Por seguridad cierra sesión, vuelve a iniciarla e inténtalo de nuevo','err');
-        }else{
-          toast('Error al eliminar la cuenta','err');
-        }
-        delAccBtn.disabled=false;delAccBtn.textContent='Eliminar mi cuenta';
-      }
+    askIdentityAndDelete,{label:'Continuar'});}
+}
+/* Primero se confirma la identidad y solo después se borra: así nunca quedan
+   datos eliminados con la cuenta todavía viva. */
+function askIdentityAndDelete(){
+  const user=auth.currentUser;if(!user)return;
+  const ids=(user.providerData||[]).map(p=>p.providerId);
+  const usePass=ids.includes('password');
+  const label=ids.includes('apple.com')&&!ids.includes('google.com')?'Apple':'Google';
+  openModal(`<div class="mh"><span class="mt">Confirma que eres tú</span><button class="ico-btn" id="mc-x">✕</button></div>
+    <div class="flex fc gap16">
+      <p style="font-size:.9rem;line-height:1.5;">${usePass?'Escribe tu contraseña para eliminar la cuenta.':`Vuelve a entrar con ${label} para eliminar la cuenta.`}</p>
+      ${usePass?'<input type="password" class="auth-inp" id="del-pass" placeholder="contraseña" autocomplete="current-password" style="padding-left:14px;">':''}
+      <div id="del-err" class="auth-err" hidden></div>
+      <button class="btn btn-d btn-full" id="del-go">Eliminar mi cuenta</button>
+    </div>`);
+  document.getElementById('mc-x').onclick=closeModal;
+  const go=document.getElementById('del-go');
+  go.onclick=async()=>{
+    const err=document.getElementById('del-err');
+    const fail=msg=>{err.textContent=msg;err.hidden=false;go.disabled=false;go.textContent='Eliminar mi cuenta';};
+    err.hidden=true;
+    if(!navigator.onLine)return fail('Necesitas conexión para eliminar la cuenta.');
+    const pass=document.getElementById('del-pass')?.value;
+    if(usePass&&!pass)return fail('Escribe tu contraseña.');
+    go.disabled=true;go.textContent='Eliminando…';
+    try{
+      if(usePass)await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email,pass));
+      else await user.reauthenticateWithPopup(label==='Apple'?new firebase.auth.OAuthProvider('apple.com'):new firebase.auth.GoogleAuthProvider());
+    }catch(e){
+      return fail(e.code==='auth/wrong-password'||e.code==='auth/invalid-credential'?'Contraseña incorrecta.':'No se pudo confirmar tu identidad. No se ha borrado nada.');
     }
-  );}
+    const wasBlocked=_syncBlocked;
+    _syncBlocked=true;clearTimeout(_syncTimer); // que nada vuelva a subir los datos
+    try{await db.collection('users').doc(user.uid).delete();}
+    catch(e){console.warn('Firestore delete:',e);_syncBlocked=wasBlocked;return fail('No se pudieron borrar tus datos. La cuenta sigue intacta.');}
+    try{await user.delete();}
+    catch(e){
+      console.warn('Auth delete:',e);
+      _syncBlocked=false;schedSync(); // se vuelven a guardar en la nube
+      return fail('No se pudo eliminar la cuenta. Tus datos se conservan.');
+    }
+    try{localStorage.clear();sessionStorage.setItem('corpus_deleted','1');}catch(e){}
+    try{await db.terminate();await db.clearPersistence();}catch(e){}
+    location.reload();
+  };
 }
 document.getElementById('btn-save-name').addEventListener('click',()=>{
   const v=document.getElementById('set-name').value.trim();if(!v)return;
