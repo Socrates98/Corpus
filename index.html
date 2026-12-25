@@ -1,4 +1,5 @@
 <meta charset="utf-8">
+<!-- Corpus © 2026 Socrates. Todos los derechos reservados. Prohibida su copia o redistribución sin autorización. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
 <title>Corpus</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -2310,7 +2311,7 @@ function confirmAction(question,onYes,opts={}){
 }
 
 /* ═══ 19. BOOT ═══ */
-if('serviceWorker' in navigator){navigator.serviceWorker.register('/Corpus/sw.js',{scope:'/Corpus/'}).catch(()=>{});}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});}
 // Subir modal cuando el teclado iOS cubre el contenido
 // (visualViewport handler unificado arriba en sección 18)
 document.addEventListener('DOMContentLoaded',()=>{document.getElementById('session-date').value=today();boot();});
