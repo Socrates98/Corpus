@@ -2178,6 +2178,69 @@ function renderProgressByRoutine(){
 }
 
 /* ═══ 14. PDF ═══ */
+const pdfLogo=new Image();pdfLogo.src='assets/icon-192.png';
+/* Icono de Corpus centrado al pie de todas las páginas */
+function pdfFooter(doc){
+  if(!pdfLogo.complete||!pdfLogo.naturalWidth)return;
+  const c=document.createElement('canvas');c.width=c.height=192;const g=c.getContext('2d');
+  if(g.roundRect){g.beginPath();g.roundRect(0,0,192,192,44);g.clip();}
+  g.drawImage(pdfLogo,0,0,192,192);const img=c.toDataURL('image/png');
+  for(let p=1;p<=doc.getNumberOfPages();p++){doc.setPage(p);doc.addImage(img,'PNG',100,280,10,10,'corpus-logo');}
+}
+/* Historial de un ejercicio para el PDF: del más antiguo al más reciente */
+function pdfData(exId,ex){
+  const hist=[];
+  getSess().slice().reverse().forEach(s=>{const se=s.exercises.find(e=>e.exerciseId===exId||e.exerciseName===ex.name);if(se?.sets?.length)hist.push({date:s.date,sets:se.sets});});
+  const all=hist.flatMap(h=>h.sets);
+  const mode=ex.group==='Cardio'?'min':all.some(x=>x.weight>0)?'kg':'reps';
+  const val=x=>+(mode==='min'?x.time:mode==='kg'?x.weight:x.reps)||0;
+  return{hist,all,mode,val,pts:hist.map(h=>({d:h.date,v:Math.max(...h.sets.map(val))}))};
+}
+/* Resumen en tres tarjetas grandes */
+function pdfSummary(doc,y,data){
+  const{hist,all,mode,val}=data,max=Math.max(...all.map(val));
+  const cards=mode==='kg'
+    ?[['1RM estimado máx.',Math.max(...all.map(x=>calc1RM(x.weight||0,x.reps||0))).toFixed(1)+' kg'],['Peso máximo',max+' kg']]
+    :mode==='reps'?[['Máximo en una serie',max+' reps'],['Repeticiones totales',String(all.reduce((t,x)=>t+val(x),0))]]
+    :[['Máximo en una serie',max+' min'],['Minutos totales',String(all.reduce((t,x)=>t+val(x),0))]];
+  cards.push(['Entrenos',String(hist.length)]);
+  cards.forEach(([label,value],i)=>{
+    const x=14+i*62;
+    doc.setFillColor(28,28,31);doc.roundedRect(x,y,58,26,3,3,'F');
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(170,170,180);doc.text(label,x+29,y+8,{align:'center'});
+    doc.setFont('helvetica','bold');doc.setFontSize(20);doc.setTextColor(201,247,49);doc.text(value,x+29,y+19,{align:'center'});
+  });
+  return y+32;
+}
+/* Una fila por entreno (la fecha no se repite) y una columna por serie */
+function pdfTable(doc,y,data){
+  const{hist,mode}=data;
+  const fmt=x=>mode==='min'?`${x.time||0} min`:mode==='reps'?`${x.reps||0} reps`:`${x.weight||0} kg × ${x.reps||0}`;
+  const n=Math.max(...hist.map(h=>h.sets.length)),wide=n<=5;
+  doc.autoTable({startY:y,
+    head:[['Fecha',...(wide?Array.from({length:n},(_,i)=>`Serie ${i+1}`):['Series'])]],
+    body:hist.map(h=>[fmtShort(h.date),...(wide?Array.from({length:n},(_,i)=>h.sets[i]?fmt(h.sets[i]):''):[h.sets.map(fmt).join('  ·  ')])]),
+    theme:'grid',rowPageBreak:'avoid',headStyles:{fillColor:[40,40,45],textColor:[201,247,49],fontStyle:'bold',fontSize:9},bodyStyles:{fontSize:9,textColor:[50,50,50]},alternateRowStyles:{fillColor:[245,245,247]},margin:{left:14,right:14,bottom:24},styles:{cellPadding:2.5,halign:'center'},columnStyles:{0:{halign:'left',fontStyle:'bold',cellWidth:26}}});
+  return doc.lastAutoTable.finalY+10;
+}
+/* Barras con los últimos 10 entrenos */
+function pdfChart(doc,y,title,data){
+  const pts=data.pts.slice(-10),max=Math.max(...pts.map(p=>p.v),1);
+  const unit={kg:'peso máximo (kg)',reps:'máximo de repeticiones',min:'minutos'}[data.mode];
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(30,30,30);doc.text(title,14,y+4);
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(120);doc.text(`Últimos ${pts.length===1?'entreno':pts.length+' entrenos'} · ${unit}`,196,y+4,{align:'right'});
+  const base=y+46,h=32,step=182/10,w=11;
+  doc.setDrawColor(215);doc.line(14,base,196,base);
+  const x0=14+(182-step*pts.length)/2;
+  pts.forEach((p,i)=>{
+    const x=x0+i*step+(step-w)/2,bh=Math.max(1,p.v/max*h),last=i===pts.length-1;
+    if(last)doc.setFillColor(150,190,20);else doc.setFillColor(201,247,49);
+    doc.roundedRect(x,base-bh,w,bh,1,1,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(40);doc.text(String(p.v),x+w/2,base-bh-1.5,{align:'center'});
+    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(120);doc.text(fmtShort(p.d),x+w/2,base+4,{align:'center'});
+  });
+  return y+58;
+}
 document.getElementById('btn-export-rt').addEventListener('click',()=>{
   const routines=getRoutines();if(!routines.length){toast('No hay rutinas','err');return;}
   try{
@@ -2192,12 +2255,12 @@ document.getElementById('btn-export-rt').addEventListener('click',()=>{
       r.days.forEach(d=>{
         if(y>270){doc.addPage();y=20;}
         doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(60,60,60);doc.text(`  ${d.name}`,14,y);y+=5;
-        const rows=d.exerciseIds.map((eid,i)=>{const ex=getExById(eid);return[i+1,ex?ex.name:'?',ex?ex.group:'?',ex?ex.material:'?'];});
-        doc.autoTable({startY:y,head:[['#','Ejercicio','Grupo','Material']],body:rows,theme:'grid',headStyles:{fillColor:[40,40,45],textColor:[201,247,49],fontStyle:'bold',fontSize:9},bodyStyles:{fontSize:9,textColor:[50,50,50]},margin:{left:18,right:14},styles:{cellPadding:2.5}});
+        const rows=d.exerciseIds.map(eid=>{const ex=getExById(eid);return[ex?ex.name:'?',ex?ex.group:'?',ex?ex.material:'?'];});
+        doc.autoTable({startY:y,head:[['Ejercicio','Grupo','Material']],body:rows,theme:'grid',headStyles:{fillColor:[40,40,45],textColor:[201,247,49],fontStyle:'bold',fontSize:9},bodyStyles:{fontSize:9,textColor:[50,50,50]},margin:{left:18,right:14,bottom:24},styles:{cellPadding:2.5}});
         y=doc.lastAutoTable.finalY+8;
       });y+=4;
     });
-    logEv('pdf_export',{kind:'rutinas'});doc.save(`corpus-rutinas-${today()}.pdf`);toast('PDF de rutinas descargado','a');
+    pdfFooter(doc);logEv('pdf_export',{kind:'rutinas'});doc.save(`corpus-rutinas-${today()}.pdf`);toast('PDF de rutinas descargado','a');
   }catch(e){console.error(e);toast('Error generando PDF','err');}
 });
 
@@ -2210,12 +2273,14 @@ document.getElementById('btn-export-prog').addEventListener('click',()=>{
     doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(100);doc.text(`${user} · ${new Date().toLocaleDateString('es-ES')}`,14,28);
     doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(30,30,30);doc.text(ex.name,14,40);
     doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(100);doc.text(`${ex.group} · ${ex.material}`,14,46);
-    const sessions=getSess();const rows=[];
-    sessions.slice().reverse().forEach(s=>{const se=s.exercises.find(e=>e.exerciseId===exId||e.exerciseName===ex.name);if(!se)return;se.sets.forEach((set,i)=>{rows.push([fmtShort(s.date),i+1,set.weight||0,set.reps||0,calc1RM(set.weight||0,set.reps||0).toFixed(1)]);});});
-    if(!rows.length){doc.setFontSize(11);doc.text('Sin datos registrados',14,60);}
-    else{doc.autoTable({startY:52,head:[['Fecha','Serie','Kg','Reps','1RM est.']],body:rows,theme:'grid',headStyles:{fillColor:[40,40,45],textColor:[201,247,49],fontStyle:'bold',fontSize:9},bodyStyles:{fontSize:9,textColor:[50,50,50]},alternateRowStyles:{fillColor:[245,245,247]},margin:{left:14,right:14},styles:{cellPadding:2.5,halign:'center'},columnStyles:{0:{halign:'left'}}});
-      const pts=getExHistory(exId);if(pts.length){const fy=doc.lastAutoTable.finalY+12;const maxW=Math.max(...pts.map(p=>p.mw));const maxRM=Math.max(...pts.map(p=>p.m1));doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(30,30,30);doc.text('Resumen de progresión',14,fy);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(60,60,60);doc.text(`Peso máximo registrado: ${maxW} kg`,14,fy+8);doc.text(`1RM estimado máximo: ${maxRM.toFixed(1)} kg`,14,fy+15);doc.text(`Entrenos totales con este ejercicio: ${pts.length}`,14,fy+22);}
+    const data=pdfData(exId,ex);
+    if(!data.hist.length){doc.setFontSize(11);doc.text('Sin datos registrados',14,60);}
+    else{
+      let y=pdfSummary(doc,52,data);
+      y=pdfChart(doc,y+2,'Evolución',data);
+      pdfTable(doc,y,data);
     }
+    pdfFooter(doc);
     logEv('pdf_export',{kind:'progreso'});doc.save(`corpus-progreso-${ex.name.replace(/\s+/g,'-').toLowerCase()}-${today()}.pdf`);toast('PDF de progreso descargado','a');
   }catch(e){console.error(e);toast('Error generando PDF','err');}
 });
@@ -2228,15 +2293,22 @@ document.getElementById('btn-export-rt-prog').addEventListener('click',()=>{
     const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const user=getUser()||'Usuario';let y=20;
     doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(30,30,30);doc.text('CORPUS — Progreso por rutina',14,y);y+=8;
     doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(100);doc.text(`${user} · ${r.name} · ${d.name} · ${new Date().toLocaleDateString('es-ES')}`,14,y);y+=12;
+    const charts=[];
     d.exerciseIds.forEach(exId=>{
       const ex=getExById(exId);if(!ex)return;
-      const sessions=getSess();const rows=[];
-      sessions.slice().reverse().forEach(s=>{const se=s.exercises.find(e=>e.exerciseId===exId||e.exerciseName===ex.name);if(!se)return;se.sets.forEach((set,i)=>{rows.push([fmtShort(s.date),i+1,set.weight||0,set.reps||0,calc1RM(set.weight||0,set.reps||1).toFixed(1)]);});});
-      if(y>240){doc.addPage();y=20;}
-      doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(30,30,30);doc.text(ex.name,14,y);y+=6;
-      if(!rows.length){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(120);doc.text('Sin datos',14,y);y+=8;}
-      else{doc.autoTable({startY:y,head:[['Fecha','Serie','Kg','Reps','1RM est.']],body:rows,theme:'grid',headStyles:{fillColor:[40,40,45],textColor:[201,247,49],fontStyle:'bold',fontSize:9},bodyStyles:{fontSize:9,textColor:[50,50,50]},alternateRowStyles:{fillColor:[245,245,247]},margin:{left:14,right:14},styles:{cellPadding:2.5,halign:'center'},columnStyles:{0:{halign:'left'}}});y=doc.lastAutoTable.finalY+10;}
+      const data=pdfData(exId,ex);
+      if(y>(data.hist.length?215:260)){doc.addPage();y=20;} // título, resumen y primera fila juntos
+      doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(30,30,30);doc.text(ex.name,14,y);y+=4;
+      if(!data.hist.length){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(120);doc.text('Sin datos',14,y+2);y+=12;return;}
+      y=pdfTable(doc,pdfSummary(doc,y,data),data)+2;
+      charts.push([ex.name,data]);
     });
+    if(charts.length){
+      if(y>180){doc.addPage();y=20;}
+      doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(30,30,30);doc.text('Gráficas',14,y);y+=6;
+      charts.forEach(([name,data])=>{if(y>220){doc.addPage();y=20;}y=pdfChart(doc,y,name,data);});
+    }
+    pdfFooter(doc);
     logEv('pdf_export',{kind:'dia'});doc.save(`corpus-rutina-${r.name.replace(/\s+/g,'-').toLowerCase()}-${d.name.replace(/\s+/g,'-').toLowerCase()}-${today()}.pdf`);toast('PDF descargado','a');
   }catch(e){console.error(e);toast('Error generando PDF','err');}
 });
