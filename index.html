@@ -204,7 +204,7 @@ body{touch-action:manipulation;}
   .sets-tbl td:first-child,.sets-tbl th:first-child{padding-left:8px!important;}
   .sets-tbl .set-inp[data-f="weight"]{width:64px!important;}
   /* con RIR hay una columna más: algo más compacto para que quepa */
-  .sets-tbl.has-rir .set-inp[data-f="weight"]{width:52px!important;}
+  .sets-tbl.has-rir .set-inp[data-f="weight"]{width:46px!important;}
   .sets-tbl.has-rir .set-inp[data-f="reps"],.sets-tbl.has-rir .set-inp[data-f="rir"]{width:30px!important;}
   .sets-tbl.has-rir .step-btn{width:26px;}
   .sets-tbl.has-rir .set-acts{gap:4px!important;}
@@ -212,7 +212,26 @@ body{touch-action:manipulation;}
 }
 @media (max-width:374px){
   .sets-tbl.has-rir .step-btn{width:22px;}
+  .sets-tbl.has-rir .set-inp[data-f="reps"],.sets-tbl.has-rir .set-inp[data-f="rir"]{width:27px!important;}
   .sets-tbl.has-rir .set-acts .ico-btn{width:30px;}
+}
+/* aire a los lados: kg a la izquierda; repetir, ✕ y el reloj a la derecha */
+.sets-tbl th:first-child,.sets-tbl tbody td:first-child,.sets-tbl tfoot td:first-child{padding-left:14px!important;}
+.sets-tbl tbody td:last-child,.sets-tbl tfoot td:last-child{padding-right:14px!important;}
+.sets-tbl tfoot td:last-child .ico-btn{width:40px;height:40px;min-height:40px;margin:0 0 0 auto;}
+.set-acts{justify-content:flex-end;}
+.sets-tbl:not(.has-rir) .set-inp[data-f="weight"]{width:74px!important;}
+@media (max-width:389px){
+  .sets-tbl:not(.has-rir) .set-inp[data-f="reps"]{width:40px!important;}
+  .sets-tbl:not(.has-rir) .set-acts{gap:6px!important;}
+}
+/* con RIR hay menos sitio */
+.sets-tbl.has-rir tbody td:last-child,.sets-tbl.has-rir tfoot td:last-child{padding-right:10px!important;}
+.sets-tbl.has-rir th:first-child,.sets-tbl.has-rir tbody td:first-child,.sets-tbl.has-rir tfoot td:first-child{padding-left:10px!important;}
+@media (max-width:389px){
+  .sets-tbl.has-rir th:first-child,.sets-tbl.has-rir tbody td:first-child,.sets-tbl.has-rir tfoot td:first-child{padding-left:8px!important;}
+  .sets-tbl.has-rir tbody td:last-child,.sets-tbl.has-rir tfoot td:last-child{padding-right:8px!important;}
+  .sets-tbl.has-rir .set-inp[data-f="weight"]{width:44px!important;}
 }
 .sets-tbl tbody tr:focus-within{background:rgba(201,247,49,.05);}
 .set-inp:focus{border-color:var(--a);box-shadow:0 0 0 2px rgba(201,247,49,.18);}
