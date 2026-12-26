@@ -1402,6 +1402,7 @@ document.getElementById('btn-new-routine').addEventListener('click',()=>{logEv('
     const rs=getRoutines();const newR={id:uid(),name,days:[]};rs.push(newR);setRoutines(rs);
     logEv('routine_created');closeModal();renderRoutines();toast('Rutina creada','a');if(getVibrate())navigator.vibrate?.([20,10,20]);
     setTimeout(()=>{const el=document.getElementById('rdays-'+newR.id);const arr=document.querySelector(`[data-arr="${newR.id}"]`);if(el){el.hidden=false;if(arr)arr.style.transform='rotate(180deg)';}},60);
+    showDayModal(newR.id); // directo a crear el primer día
   };
   setTimeout(()=>document.getElementById('rt-n')?.focus(),80);
 });
