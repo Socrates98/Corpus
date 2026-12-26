@@ -901,7 +901,7 @@ const setUser=n=>{S.set('gym_user',n);if(!_noSync)schedSync();};
 const getEx=()=>S.get('gym_exercises',null);
 const setEx=ex=>{S.set('gym_exercises',ex);if(!_noSync)schedSync();};
 const getSess=()=>S.get('gym_sessions',[]);
-const setSess=s=>{S.set('gym_sessions',s);if(!_noSync)schedSync();};
+const setSess=list=>{const before=getSess();S.set('gym_sessions',list);if(!_noSync)syncSessChanges(before,list);};
 const getRoutines=()=>S.get('gym_routines',[]);
 const setRoutines=r=>{S.set('gym_routines',r);if(!_noSync)schedSync();};
 const getTheme=()=>S.get('gym_theme','dark');
@@ -922,10 +922,50 @@ function schedSync(){
     if(!auth.currentUser||_syncBlocked)return;
     setSyncState('syncing');
     try{
-      await db.collection('users').doc(auth.currentUser.uid).set({name:getUser(),exercises:getEx()||DEFAULT_EX,sessions:getSess(),routines:getRoutines(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+      await writeProfile(auth.currentUser.uid);
       setSyncState('synced');setTimeout(()=>setSyncState(''),3000);
     }catch(e){console.warn('Sync:',e);setSyncState('serr');}
   },1500);
+}
+const writeProfile=id=>db.collection('users').doc(id).set({name:getUser(),exercises:getEx()||DEFAULT_EX,routines:getRoutines(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+/* ── Una sesión = un documento en users/{uid}/sessions. Así no se llena el límite de 1 MB.
+   Borrar deja una marca {deleted:true} para que no reaparezca desde otro móvil o desde la lista antigua. */
+const sessCol=id=>db.collection('users').doc(id).collection('sessions');
+const getDeleted=()=>S.get('gym_deleted',[]);
+/* No se espera a la respuesta: sin conexión Firestore la deja en cola y no contesta */
+function writeSess(userId,docs){
+  for(let i=0;i<docs.length;i+=400){
+    const batch=db.batch();
+    docs.slice(i,i+400).forEach(d=>batch.set(sessCol(userId).doc(d.id),d));
+    batch.commit().then(()=>{setSyncState('synced');setTimeout(()=>setSyncState(''),3000);}).catch(e=>{console.warn('Sync sesión:',e);setSyncState('serr');});
+  }
+}
+function syncSessChanges(before,after){
+  const had=new Set(before.map(x=>x.id)),has=new Set(after.map(x=>x.id));
+  const added=after.filter(x=>!had.has(x.id)),removed=before.filter(x=>!has.has(x.id)).map(x=>x.id);
+  if(removed.length)S.set('gym_deleted',[...new Set([...getDeleted(),...removed])]);
+  if(_syncBlocked||!auth.currentUser)return; // se suben en la próxima carga correcta
+  const docs=[...added,...removed.map(id=>({id,deleted:true}))];
+  if(docs.length){setSyncState('syncing');writeSess(auth.currentUser.uid,docs);}
+}
+/* Junta lo de la nube, la lista antigua y este móvil; sube lo que falte */
+async function loadSessions(userId,legacy){
+  const col=sessCol(userId);
+  const snap=await col.get({source:'server'}).catch(()=>col.get());
+  const cloud=new Map();snap.forEach(d=>cloud.set(d.id,d.data()));
+  const pending=getDeleted();
+  const dead=new Set([...pending,...[...cloud.values()].filter(x=>x.deleted).map(x=>x.id)]);
+  const all=new Map();cloud.forEach((v,k)=>{if(!dead.has(k))all.set(k,v);});
+  const missing=[];
+  // sin datos frescos manda el móvil: la lista antigua puede traer entrenos ya borrados
+  const old=snap.metadata?.fromCache&&getSess().length?[]:legacy;
+  [...old,...getSess()].forEach(x=>{if(x?.id&&!dead.has(x.id)&&!all.has(x.id)){all.set(x.id,x);missing.push(x);}});
+  S.set('gym_sessions',[...all.values()].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id))));
+  // solo se sube con datos frescos del servidor: con la caché podríamos pisar un borrado de otro móvil
+  if(!snap.metadata?.fromCache){
+    const marks=pending.filter(id=>!cloud.get(id)?.deleted).map(id=>({id,deleted:true}));
+    if(missing.length||marks.length)writeSess(userId,[...missing,...marks]);
+  }
 }
 /* Añade los ejercicios por defecto nuevos y pasa los antiguos de talones al grupo Gemelos */
 function upgradeEx(list){
@@ -947,19 +987,12 @@ async function loadFromFS(uid){
         S.set('gym_exercises',up.list);
         if(up.changed)schedSync();
       }
-      if(d.sessions?.length||S.get('gym_sessions',[]).length){
-        const cloud=d.sessions||[];const local=S.get('gym_sessions',[]);
-        const cloudIds=new Set(cloud.map(s=>s.id));
-        const localOnly=local.filter(s=>!cloudIds.has(s.id));
-        if(localOnly.length){
-          const merged=[...cloud,...localOnly].sort((a,b)=>b.date.localeCompare(a.date));
-          S.set('gym_sessions',merged);schedSync();
-        }else if(cloud.length){S.set('gym_sessions',cloud);}
-      }
+      await loadSessions(uid,d.sessions||[]);
       if(d.routines?.length)S.set('gym_routines',d.routines);
       _noSync=false;return true;
     }
     // doc doesn't exist — genuinely new user, safe to migrate
+    await loadSessions(uid,[]);
     _noSync=false;return null;
   }catch(e){
     console.warn('Load:',e);
@@ -974,7 +1007,9 @@ async function migrateLocalToFS(uid){
     // Double-check the doc still doesn't exist before writing
     const check=await db.collection('users').doc(uid).get();
     if(check.exists)return;
-    await db.collection('users').doc(uid).set({...local,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    const{sessions,...profile}=local;
+    await db.collection('users').doc(uid).set({...profile,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    if(sessions.length)writeSess(uid,sessions);
   }catch(e){console.warn('Migrate:',e);}
 }
 
@@ -1165,9 +1200,10 @@ function initAuthHandlers(){
       const cred=await auth.createUserWithEmailAndPassword(email,pass);
       logEv('sign_up',{method:'password'});
       const existingS=S.get('gym_sessions',[]);const existingR=S.get('gym_routines',[]);const existingE=S.get('gym_exercises',null);
-      const dataToSave={name,exercises:existingE||DEFAULT_EX,sessions:existingS,routines:existingR,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+      const dataToSave={name,exercises:existingE||DEFAULT_EX,routines:existingR,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
       _noSync=true;S.set('gym_user',name);if(!existingE)S.set('gym_exercises',DEFAULT_EX);_noSync=false;
-      await db.collection('users').doc(cred.user.uid).set(dataToSave);
+      await db.collection('users').doc(cred.user.uid).set(dataToSave,{merge:true});
+      if(existingS.length)writeSess(cred.user.uid,existingS);
     }catch(e){btn.textContent='Crear cuenta';btn.disabled=false;errEl.textContent=authErrMsgs[e.code]||'Error al crear la cuenta.';errEl.hidden=false;}
   };
   document.getElementById('btn-auth-reg').addEventListener('click',doRegister);
@@ -1204,7 +1240,7 @@ function boot(){
     }
     if(user){
       const prevUid=S.get('gym_uid','');
-      if(prevUid&&prevUid!==user.uid){_noSync=true;S.set('gym_sessions',[]);S.set('gym_routines',[]);S.set('gym_exercises',null);S.set('gym_user','');_noSync=false;}
+      if(prevUid&&prevUid!==user.uid){_noSync=true;S.set('gym_sessions',[]);S.set('gym_deleted',[]);S.set('gym_routines',[]);S.set('gym_exercises',null);S.set('gym_user','');_noSync=false;}
       S.set('gym_uid',user.uid);
       // null = new user (doc doesn't exist), migrate local data
       // false = Firestore error, skip migration to avoid overwriting cloud data
@@ -2227,7 +2263,7 @@ function renderSettings(){
     flushInputsToSession();
     clearTimeout(_syncTimer);
     if(auth.currentUser){
-      try{await db.collection('users').doc(auth.currentUser.uid).set({name:getUser(),exercises:getEx()||DEFAULT_EX,sessions:getSess(),routines:getRoutines(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});await db.waitForPendingWrites();}
+      try{if(!_syncBlocked)await writeProfile(auth.currentUser.uid);await db.waitForPendingWrites();}
       catch(e){console.warn('Pre-signout sync:',e);}
     }
     await auth.signOut();
@@ -2284,12 +2320,17 @@ function askIdentityAndDelete(){
     }
     const wasBlocked=_syncBlocked;
     _syncBlocked=true;clearTimeout(_syncTimer); // que nada vuelva a subir los datos
-    try{await db.collection('users').doc(user.uid).delete();}
-    catch(e){console.warn('Firestore delete:',e);_syncBlocked=wasBlocked;return fail('No se pudieron borrar tus datos. La cuenta sigue intacta.');}
+    try{
+      const snap=await sessCol(user.uid).get({source:'server'});
+      const refs=[];snap.forEach(d=>refs.push(d.ref));
+      for(let i=0;i<refs.length;i+=400){const batch=db.batch();refs.slice(i,i+400).forEach(r=>batch.delete(r));await batch.commit();}
+      await db.collection('users').doc(user.uid).delete();
+    }
+    catch(e){console.warn('Firestore delete:',e);_syncBlocked=wasBlocked;if(!wasBlocked)writeSess(user.uid,getSess());return fail('No se pudieron borrar tus datos. La cuenta sigue intacta.');}
     try{await user.delete();}
     catch(e){
       console.warn('Auth delete:',e);
-      _syncBlocked=false;schedSync(); // se vuelven a guardar en la nube
+      _syncBlocked=false;writeSess(user.uid,getSess());schedSync(); // se vuelven a guardar en la nube
       return fail('No se pudo eliminar la cuenta. Tus datos se conservan.');
     }
     logEv('account_deleted');
