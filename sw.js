@@ -1,4 +1,4 @@
-const CACHE = 'corpus-v39';
+const CACHE = 'corpus-v40';
 // rutas relativas: la app vive en /Corpus/, no en la raíz del dominio
 const SHELL = ['./', './index.html', './manifest.json', './privacy.html', './assets/icon-180.png', './assets/icon-192.png', './assets/icon-512.png'];
 // librerías sin las que la app no arranca
