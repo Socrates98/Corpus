@@ -19,7 +19,7 @@
 :root {
   --bg:#0c0c0d; --s1:#141416; --s2:#1c1c1f; --s3:#252528;
   --b:rgba(255,255,255,.07); --b2:rgba(255,255,255,.12);
-  --t:#f0f0f2; --t2:#6e6e7a; --t3:#3a3a42; --dis:#9a9aa6;
+  --t:#f0f0f2; --t2:#9a9aa6; --t3:#7c7c88; --dis:#9a9aa6;
   --a:#c9f731; --af:#0c0c0d; --a2:rgba(201,247,49,.12); --at:#c9f731;
   --ok:#34d399; --ok2:rgba(52,211,153,.10);
   --wa:#fbbf24; --wa2:rgba(251,191,36,.10);
@@ -33,7 +33,7 @@
 :root[data-theme="light"] {
   --bg:#f4f4f6; --s1:#ffffff; --s2:#ededf0; --s3:#e2e2e6;
   --b:rgba(0,0,0,.07); --b2:rgba(0,0,0,.12);
-  --t:#0c0c0d; --t2:#6e6e7a; --t3:#aaaab8; --dis:#6e6e7a;
+  --t:#0c0c0d; --t2:#6e6e7a; --t3:#74747f; --dis:#6e6e7a;
   --a:#c9f731; --af:#0c0c0d; --a2:rgba(140,170,0,.13); --at:#6a9d00;
   --ok:#16a34a; --ok2:rgba(22,163,74,.10);
   --wa:#b45309; --wa2:rgba(180,83,9,.10);
@@ -193,24 +193,26 @@ body{touch-action:manipulation;}
 .set-n{color:var(--t3);font-size:.72rem;font-weight:600;width:24px;text-align:center;}
 .set-inp{background:var(--s3);border:1px solid transparent;border-radius:var(--r8);padding:5px 4px;color:var(--t);font-size:1rem;font-family:var(--fb);font-variant-numeric:tabular-nums;width:68px;min-height:40px;text-align:center;-webkit-appearance:none;appearance:none;outline:none;transition:border-color .15s;touch-action:manipulation;}
 .sets-tbl .set-inp{padding:5px 2px;}
-/* móviles estrechos: la fila de la serie tiene que caber sin desplazarse */
+.sets-tbl .step-btn{width:36px;height:40px;font-size:1.2rem;border-radius:var(--r8);}
+.sets-tbl .set-inp[data-f="reps"]{width:46px!important;}
+.set-acts{position:relative;gap:8px!important;}
+.set-acts .ico-btn{width:40px;height:40px;min-height:40px;font-size:1rem!important;}
+.set-acts .pr-badge{position:absolute;top:-7px;left:0;z-index:1;}
 @media (max-width:429px){
   .sets-tbl th{padding-left:6px;padding-right:6px;}
   .sets-tbl td,.sets-tbl tbody td,.sets-tbl tfoot td{padding:8px 3px!important;}
   .sets-tbl td:first-child,.sets-tbl th:first-child{padding-left:8px!important;}
-  .sets-tbl .set-inp[data-f="weight"]{width:60px!important;}
-  .sets-tbl .set-inp[data-f="reps"]{width:40px!important;}
-  .sets-tbl .set-inp[data-f="rir"]{width:34px!important;}
-  .sets-tbl .step-btn{width:22px;}
-  .set-acts{position:relative;gap:2px!important;}
-  .set-acts .ico-btn{width:30px;border-radius:10px;}
-  .set-acts .pr-badge{position:absolute;top:-7px;left:0;z-index:1;}
+  .sets-tbl .set-inp[data-f="weight"]{width:64px!important;}
+  /* con RIR hay una columna más: algo más compacto para que quepa */
+  .sets-tbl.has-rir .set-inp[data-f="weight"]{width:52px!important;}
+  .sets-tbl.has-rir .set-inp[data-f="reps"],.sets-tbl.has-rir .set-inp[data-f="rir"]{width:30px!important;}
+  .sets-tbl.has-rir .step-btn{width:26px;}
+  .sets-tbl.has-rir .set-acts{gap:4px!important;}
+  .sets-tbl.has-rir .set-acts .ico-btn{width:32px;}
 }
-@media (max-width:389px){
-  .sets-tbl .set-inp[data-f="weight"]{width:56px!important;}
-  .sets-tbl .set-inp[data-f="reps"]{width:36px!important;}
-  .sets-tbl .set-inp[data-f="rir"]{width:30px!important;}
-  .sets-tbl .step-btn{width:20px;}
+@media (max-width:374px){
+  .sets-tbl.has-rir .step-btn{width:22px;}
+  .sets-tbl.has-rir .set-acts .ico-btn{width:30px;}
 }
 .sets-tbl tbody tr:focus-within{background:rgba(201,247,49,.05);}
 .set-inp:focus{border-color:var(--a);box-shadow:0 0 0 2px rgba(201,247,49,.18);}
@@ -583,7 +585,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
             </button>
           </div>
           <div class="chart-card">
-            <div class="chart-ttl"><span>Peso máximo (kg) <span id="pr-pill" hidden class="pr-pill"></span></span><button class="chart-exp" data-expand="w" title="Ver historial completo" aria-label="Ampliar gráfica de peso máximo">⤢</button></div>
+            <div class="chart-ttl"><span><span id="ch-w-t">Peso máximo (kg)</span> <span id="pr-pill" hidden class="pr-pill"></span></span><button class="chart-exp" data-expand="w" title="Ver historial completo" aria-label="Ampliar gráfica de peso máximo">⤢</button></div>
             <div style="position:relative;height:195px;"><canvas id="ch-w"></canvas></div>
           </div>
           <div class="chart-card" id="card-1rm">
@@ -609,7 +611,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
 
         <div class="card mb16">
           <div class="card-title mb12">Apariencia</div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
+          <div hidden style="align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
             <span class="tsm tmut" data-i18n="lbl_lang">Idioma</span>
             <select id="lang-sel" style="background:var(--s2);border:1px solid var(--b);border-radius:var(--r8);padding:5px 8px;color:var(--t);font-size:.85rem;font-family:var(--fb);outline:none;">
               <option value="es">Español</option><option value="en">English</option>
@@ -898,7 +900,7 @@ const S={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}},
 };
 let _noSync=false;
-_lang=S.get('gym_lang','es');
+_lang='es'; // el inglés está a medias: selector oculto hasta traducirlo todo
 const getUser=()=>S.get('gym_user','');
 const setUser=n=>{S.set('gym_user',n);if(!_noSync)schedSync();};
 const getEx=()=>S.get('gym_exercises',null);
@@ -1049,7 +1051,17 @@ function toast(msg,type=''){
 
 /* ═══ 6. MODAL ═══ */
 let _mcb=null,_swipeTimer=null,_resume=null;
-function openModal(html,onClose){clearTimeout(_swipeTimer);const box=document.getElementById('m-inner');const ov=document.getElementById('mo');ov.style.opacity='';ov.style.transition='';box.style.transform='';box.style.transition='';box.scrollTop=0;box.classList.remove('picker');box.innerHTML=html;ov.classList.add('on');_mcb=onClose||null;}
+let _backArmed=false;
+function armBack(){if(_backArmed)return;history.pushState({corpus:1},'');_backArmed=true;}
+window.addEventListener('popstate',()=>{
+  _backArmed=false;
+  const full=document.getElementById('cfull'),mo=document.getElementById('mo');
+  if(full?.classList.contains('on'))closeChartFull();
+  else if(mo.classList.contains('on')){const x=document.getElementById('mc-x');if(x)x.click();else closeModal();}
+  else{history.back();return;} // nada abierto: el "atrás" normal
+  if(full?.classList.contains('on')||mo.classList.contains('on'))armBack();
+});
+function openModal(html,onClose){armBack();clearTimeout(_swipeTimer);const box=document.getElementById('m-inner');const ov=document.getElementById('mo');ov.style.opacity='';ov.style.transition='';box.style.transform='';box.style.transition='';box.scrollTop=0;box.classList.remove('picker');box.innerHTML=html;ov.classList.add('on');_mcb=onClose||null;}
 function closeModal(){if(_resume){const r=_resume;const bx=document.getElementById('m-inner');bx.style.transform='';bx.style.transition='';r();return;}clearTimeout(_swipeTimer);const box=document.getElementById('m-inner');const ov=document.getElementById('mo');if(!box.style.transform){box.style.transition='transform .22s cubic-bezier(.4,0,1,1)';box.style.transform='translateY(100%)';ov.style.transition='opacity .22s';ov.style.opacity='0';_swipeTimer=setTimeout(()=>{ov.classList.remove('on');box.style.transform='';box.style.transition='';ov.style.opacity='';ov.style.transition='';if(_mcb){_mcb();_mcb=null;}},230);}else{ov.classList.remove('on');box.style.transform='';box.style.transition='';if(_mcb){_mcb();_mcb=null;}}}
 document.getElementById('mo').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
 // Swipe-down to dismiss
@@ -1635,7 +1647,7 @@ function renderSession(){
     const inpW=showRIR?'width:58px;':'';
     const nw=!!se.noWeight;
     const rows=se.sets.map((s,si)=>`<tr id="sr-${xi}-${si}">${nw?`<td style="text-align:center;color:var(--t3);font-size:.8rem;font-weight:600;">PC</td>`:`<td><input type="text" inputmode="decimal" class="set-inp" value="${s.weight||''}" placeholder="0" data-xi="${xi}" data-si="${si}" data-f="weight" style="${inpW}"></td>`}<td style="padding:4px 4px;"><div style="display:inline-flex;align-items:center;gap:2px;"><button class="step-btn" data-xi="${xi}" data-si="${si}" data-f="reps" data-delta="-1">−</button><input type="text" inputmode="numeric" class="set-inp" value="${s.reps||''}" placeholder="0" data-xi="${xi}" data-si="${si}" data-f="reps" style="width:56px;"><button class="step-btn" data-xi="${xi}" data-si="${si}" data-f="reps" data-delta="1">+</button></div></td>${showRIR?`<td style="padding:4px 4px;"><div style="display:inline-flex;align-items:center;gap:2px;"><button class="step-btn" data-xi="${xi}" data-si="${si}" data-f="rir" data-delta="-1">−</button><input type="text" inputmode="numeric" class="set-inp" value="${s.rir!=null?s.rir:''}" placeholder="—" data-xi="${xi}" data-si="${si}" data-f="rir" style="width:48px;"><button class="step-btn" data-xi="${xi}" data-si="${si}" data-f="rir" data-delta="1">+</button></div></td>`:''}<td><div class="set-acts"><button class="ico-btn" data-rpt="${xi}-${si}" style="font-size:.75rem;" title="Repetir">↻</button><button class="ico-btn" data-dset="${xi}-${si}" style="font-size:.75rem;">✕</button></div></td></tr>`).join('');
-    return`<div class="sex-card" data-xi="${xi}">${hdr}<div class="sex-body"${xi!==activeExIdx?' hidden':''}><div style="overflow-x:auto;"><table class="sets-tbl"><thead><tr><th>${nw?'PC':'Kg'}</th><th>Reps</th>${showRIR?'<th>RIR</th>':''}<th></th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td><button class="btn btn-s btn-sm" data-aset="${xi}" style="white-space:nowrap;">+ Serie</button></td><td${showRIR?' colspan="2"':''} style="padding-left:4px;padding-right:4px;"><input type="text" placeholder="Notas..." id="snotes-${xi}" value="${esc(se.notes||'')}" style="${notesStyle}" autocorrect="off" spellcheck="false"/></td><td style="text-align:center;"><button class="ico-btn" data-rest-btn style="background:var(--s3);" title="Iniciar descanso"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button></td></tr></tfoot></table></div></div></div>`;
+    return`<div class="sex-card" data-xi="${xi}">${hdr}<div class="sex-body"${xi!==activeExIdx?' hidden':''}><div style="overflow-x:auto;"><table class="sets-tbl${showRIR?' has-rir':''}"><thead><tr><th>${nw?'PC':'Kg'}</th><th>Reps</th>${showRIR?'<th>RIR</th>':''}<th></th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td><button class="btn btn-s btn-sm" data-aset="${xi}" style="white-space:nowrap;">+ Serie</button></td><td${showRIR?' colspan="2"':''} style="padding-left:4px;padding-right:4px;"><input type="text" placeholder="Notas..." id="snotes-${xi}" value="${esc(se.notes||'')}" style="${notesStyle}" autocorrect="off" spellcheck="false"/></td><td style="text-align:center;"><button class="ico-btn" data-rest-btn style="background:var(--s3);" title="Iniciar descanso"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button></td></tr></tfoot></table></div></div></div>`;
   }).join('');
   container.querySelectorAll('.cardio-t').forEach(inp=>{inp.addEventListener('input',e=>{const xi=+e.target.dataset.xi;if(!activeSession.exercises[xi].sets[0])activeSession.exercises[xi].sets[0]={notes:''};activeSession.exercises[xi].sets[0].time=parseInt(e.target.value)||0;});});
   container.querySelectorAll('[data-cdelta]').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();const xi=+btn.dataset.xi,delta=+btn.dataset.cdelta;const t=Math.max(0,(activeSession.exercises[xi].sets[0]?.time||0)+delta);if(!activeSession.exercises[xi].sets[0])activeSession.exercises[xi].sets[0]={notes:''};activeSession.exercises[xi].sets[0].time=t;const inp=btn.closest('div').querySelector('.cardio-t');if(inp)inp.value=t||'';}));
@@ -2079,10 +2091,15 @@ function renderProgress(){
   if(progSeg==='by-routine')renderProgressByRoutine();
 }
 
+const CHART_TITLE={kg:'Peso máximo (kg)',reps:'Máximo de repeticiones',min:'Minutos'};
 function getExHistory(exId,all=false){
   const ex=getExById(exId);if(!ex)return[];const pts=[];
-  getSess().slice().reverse().forEach(s=>{const se=s.exercises.find(e=>e.exerciseId===exId||e.exerciseName===ex.name);if(!se)return;const mw=Math.max(...se.sets.map(s=>s.weight||0));const m1=Math.max(0,...se.sets.filter(s=>(s.weight||0)>0).map(s=>calc1RM(s.weight||0,s.reps||1)));if(mw>0)pts.push({d:s.date,mw,m1});});
-  return all?pts:pts.slice(-20);
+  const found=getSess().slice().reverse().map(s=>({d:s.date,se:s.exercises.find(e=>e.exerciseId===exId||e.exerciseName===ex.name)})).filter(x=>x.se?.sets?.length);
+  const mode=ex.group==='Cardio'?'min':found.some(x=>x.se.sets.some(s=>s.weight>0))?'kg':'reps';
+  found.forEach(({d,se})=>{const mw=Math.max(0,...se.sets.map(s=>+(mode==='min'?s.time:mode==='kg'?s.weight:s.reps)||0));const m1=mode==='kg'?Math.max(0,...se.sets.filter(s=>(s.weight||0)>0).map(s=>calc1RM(s.weight||0,s.reps||1))):0;if(mw>0)pts.push({d,mw,m1});});
+  pts.mode=mode;
+  if(all)return pts;
+  const last=pts.slice(-20);last.mode=pts.mode;return last;
 }
 
 function updateExCharts(exId){
@@ -2090,13 +2107,15 @@ function updateExCharts(exId){
   const wData=pts.map(p=>p.mw);
   const rPts=pts;const rLabels=pts.map(p=>fmtShort(p.d));const rData=pts.map(p=>+p.m1.toFixed(1));
   const pill=document.getElementById('pr-pill');
-  if(wData.length){pill.textContent=`RP ${Math.max(...wData)} kg`;pill.hidden=false;}else pill.hidden=true;
+  const unit={kg:'kg',reps:'reps',min:'min'}[pts.mode]||'kg';
+  document.getElementById('ch-w-t').textContent=CHART_TITLE[pts.mode]||CHART_TITLE.kg;
+  if(wData.length){pill.textContent=`RP ${Math.max(...wData)} ${unit}`;pill.hidden=false;}else pill.hidden=true;
   const mk=(data,color)=>({data,borderColor:color,backgroundColor:color+'20',fill:true,tension:.35,pointBackgroundColor:color,pointRadius:4,pointHoverRadius:6,borderWidth:2});
   if(chW)chW.destroy();chW=new Chart(document.getElementById('ch-w'),{type:'line',data:{labels,datasets:[mk(wData,'#c9f731')]},options:chBase});
   const card1rm=document.getElementById('card-1rm');
   const ch1rmEmpty=document.getElementById('ch-1rm-empty');
   const ch1rmWrap=document.getElementById('ch-1rm-wrap');
-  card1rm.hidden=false;
+  card1rm.hidden=!!pts.length&&pts.mode!=='kg';
   if(pts.length){ch1rmEmpty.hidden=true;ch1rmWrap.hidden=false;if(ch1)ch1.destroy();ch1=new Chart(document.getElementById('ch-1rm'),{type:'line',data:{labels:rLabels,datasets:[mk(rData,'#34d399')]},options:chBase});}
   else{ch1rmEmpty.hidden=false;ch1rmWrap.hidden=true;if(ch1){ch1.destroy();ch1=null;}}
 }
@@ -2116,10 +2135,10 @@ function ensureCFull(){
 function closeChartFull(){const el=document.getElementById('cfull');if(el)el.classList.remove('on');if(_cfChart){_cfChart.destroy();_cfChart=null;}if(_cfAxis){_cfAxis.destroy();_cfAxis=null;}}
 function openChartFull(exId,kind){
   const ex=getExById(exId);if(!ex)return;
-  const el=ensureCFull();el.classList.add('on');
+  const el=ensureCFull();el.classList.add('on');armBack();
   _cfState={all:getExHistory(exId,true),kind,range:0};
   logEv('chart_expand',{kind});
-  document.getElementById('cf-t').innerHTML=esc(ex.name)+'<small>'+(kind==='1rm'?'1RM estimado (kg)':'Peso máximo (kg)')+' · historial completo</small>';
+  document.getElementById('cf-t').innerHTML=esc(ex.name)+'<small>'+(kind==='1rm'?'1RM estimado (kg)':CHART_TITLE[_cfState.all.mode])+' · historial completo</small>';
   document.getElementById('cf-rng').innerHTML=CF_RANGES.map(([l,d])=>`<button data-cfr="${d}"${d===0?' class="on"':''}>${l}</button>`).join('');
   document.querySelectorAll('#cf-rng [data-cfr]').forEach(b=>b.onclick=()=>{_cfState.range=+b.dataset.cfr;document.querySelectorAll('#cf-rng button').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('cf-in').style.width='';drawChartFull();});
   document.getElementById('cf-in').style.width='';
