@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <!-- Corpus © 2026 Socrates. Todos los derechos reservados. Prohibida su copia o redistribución sin autorización. -->
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
 <title>Corpus</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -44,7 +44,7 @@
 /* ══ RESET ══ */
 [hidden]{display:none!important;}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-html{height:100%;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+html{height:100%;overflow:hidden;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 body{
   position:fixed;inset:0;overflow:hidden;
   font-family:var(--fb);font-size:16px;background:var(--bg);color:var(--t);
@@ -168,7 +168,7 @@ body.kb .m-box.picker .fg>.fl{display:none;}
 
 /* iOS amplía la pantalla al enfocar campos con letra menor de 16px */
 input,select,textarea{font-size:16px!important;}
-body{touch-action:manipulation;}
+body{touch-action:pan-x pan-y;}
 
 /* ══ SESION ══ */
 .sess-top{display:flex;align-items:center;gap:8px;margin-bottom:22px;flex-wrap:wrap;justify-content:flex-end;}
@@ -715,6 +715,8 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
 <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-analytics-compat.js"></script>
 
 <script>
+// sin zoom: Safari ignora user-scalable=no
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 /* ═══ 1. CONSTANTES ═══ */
 const GROUPS=['Pecho','Espalda','Hombros','Bíceps','Tríceps','Piernas','Gemelos','Glúteos','Abdominales','Cardio'];
 const MATERIALS=['Barra','Mancuernas','Máquina','Peso corporal','Polea','Kettlebell','Banda elástica','Otro'];
