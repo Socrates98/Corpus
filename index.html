@@ -169,6 +169,11 @@ body.kb .m-box.picker .fg>.fl{display:none;}
 /* iOS amplía la pantalla al enfocar campos con letra menor de 16px */
 input,select,textarea{font-size:16px!important;}
 body{touch-action:pan-x pan-y;}
+.consent{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);z-index:400;max-width:520px;margin:0 auto;background:var(--s2);border:1px solid var(--b);border-radius:var(--r12);padding:16px;box-shadow:0 16px 48px rgba(0,0,0,.55);font-size:.88rem;line-height:1.45;color:var(--t);}
+.consent[hidden],body.kb .consent{display:none;}
+.consent a{color:var(--t2);}
+.consent div{display:flex;gap:10px;margin-top:12px;}
+.consent .btn{flex:1;background:var(--s3);color:var(--t);border:1px solid var(--b);}
 
 /* ══ SESION ══ */
 .sess-top{display:flex;align-items:center;gap:8px;margin-bottom:22px;flex-wrap:wrap;justify-content:flex-end;}
@@ -660,6 +665,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
         <div style="text-align:center;padding:24px 0 4px;">
           <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:24px;margin-bottom:8px;">
             <a href="https://corpusfit.app/" target="_blank" rel="noopener" style="font-size:.82rem;color:var(--t2);text-decoration:none;display:inline-flex;align-items:center;gap:4px;">Web de Corpus <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+            <a href="#" id="ck-open" style="font-size:.82rem;color:var(--t2);text-decoration:none;">Cookies</a>
             <a href="privacy.html" target="_blank" rel="noopener" style="font-size:.82rem;color:var(--t2);text-decoration:none;display:inline-flex;align-items:center;gap:4px;">Política de privacidad <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
           </div>
           <p class="tsm tmut">Corpus — tu compañero de entrenamiento.</p>
@@ -704,6 +710,10 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
 
 <div id="mo"><div class="m-box" id="m-inner"></div></div>
 <div id="toast-c"></div>
+<div class="consent" id="consent" role="dialog" aria-label="Aviso de cookies" hidden>
+  <p>¿Nos dejas usar cookies de estadísticas (Google Analytics) para saber qué partes de la app se usan? <a href="privacy.html" target="_blank" rel="noopener">Más información</a></p>
+  <div><button type="button" class="btn" data-ok="0">Rechazar</button><button type="button" class="btn" data-ok="1">Aceptar</button></div>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.3/Sortable.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -921,8 +931,17 @@ firebase.initializeApp({apiKey:"AIzaSyALRwoikYarHPJzrGge2lWp40IFNTJGyUQ",authDom
 const auth=firebase.auth();
 const db=firebase.firestore();
 db.enablePersistence({synchronizeTabs:true}).catch(e=>{if(e.code!=='failed-precondition'&&e.code!=='unimplemented')console.warn('Persistence:',e);});
-let _analytics=null;try{_analytics=firebase.analytics();}catch(e){}
-function logEv(name,params={}){try{_analytics?.logEvent(name,params);}catch(e){}}
+/* Estadísticas: no se cargan hasta que la persona acepta */
+const CK='corpus_cookies';
+const getConsent=()=>{try{return localStorage.getItem(CK);}catch{return null;}};
+let _analytics=null;
+function applyConsent(){const ok=getConsent()==='1';try{if(ok&&!_analytics)_analytics=firebase.analytics();_analytics?.setAnalyticsCollectionEnabled?.(ok);}catch(e){}}
+applyConsent();
+function setConsent(v){try{localStorage.setItem(CK,v);}catch{}applyConsent();document.getElementById('consent').hidden=true;}
+function logEv(name,params={}){try{if(getConsent()==='1')_analytics?.logEvent(name,params);}catch(e){}}
+document.getElementById('consent').hidden=getConsent()!==null;
+document.querySelectorAll('#consent [data-ok]').forEach(b=>b.addEventListener('click',()=>setConsent(b.dataset.ok)));
+document.addEventListener('click',e=>{if(e.target.closest?.('#ck-open')){e.preventDefault();document.getElementById('consent').hidden=false;}});
 /* A las estadísticas solo van nombres de la lista de Corpus: nunca texto escrito por la persona */
 const pubName=n=>DEFAULT_EX.some(d=>d.name===n)?n:'propio';
 document.addEventListener('click',e=>{if(e.target.closest?.('a[data-video]'))logEv('video_open');},true);
