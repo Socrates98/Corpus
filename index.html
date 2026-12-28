@@ -173,7 +173,9 @@ body{touch-action:pan-x pan-y;}
 .consent[hidden],body.kb .consent{display:none;}
 .consent a{color:var(--t2);}
 .consent div{display:flex;gap:10px;margin-top:12px;}
-.consent .btn{flex:1;background:var(--s3);color:var(--t);border:1px solid var(--b);}
+.consent .btn{flex:1;border:1px solid var(--b);}
+.consent .btn:not(.btn-p){background:var(--s3);color:var(--t);}
+.consent .btn-p{border-color:var(--a);}
 
 /* ══ SESION ══ */
 .sess-top{display:flex;align-items:center;gap:8px;margin-bottom:22px;flex-wrap:wrap;justify-content:flex-end;}
@@ -712,7 +714,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
 <div id="toast-c"></div>
 <div class="consent" id="consent" role="dialog" aria-label="Aviso de cookies" hidden>
   <p>¿Nos dejas usar cookies de estadísticas (Google Analytics) para saber qué partes de la app se usan? <a href="privacy.html" target="_blank" rel="noopener">Más información</a></p>
-  <div><button type="button" class="btn" data-ok="0">Rechazar</button><button type="button" class="btn" data-ok="1">Aceptar</button></div>
+  <div><button type="button" class="btn" data-ok="0">Rechazar</button><button type="button" class="btn btn-p" data-ok="1">Aceptar</button></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.3/Sortable.min.js"></script>
