@@ -314,6 +314,8 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
 .cal-day.today{background:var(--s3);color:var(--t);font-weight:700;}
 .cal-day.has-sess{color:var(--t);cursor:pointer;}
 .cal-day.has-sess:active{background:var(--a2);}
+.cal-day[data-add]{cursor:pointer;}
+.cal-day[data-add]:active{background:var(--a2);}
 .cal-day.future{color:var(--t3);opacity:.35;pointer-events:none;}
 .cal-c{width:16px;height:16px;background:var(--a);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--ff);font-weight:900;font-size:.58rem;color:var(--af);line-height:1;flex-shrink:0;}
 
@@ -937,10 +939,22 @@ db.enablePersistence({synchronizeTabs:true}).catch(e=>{if(e.code!=='failed-preco
 const CK='corpus_cookies';
 const getConsent=()=>{try{return localStorage.getItem(CK);}catch{return null;}};
 let _analytics=null;
-function applyConsent(){const ok=getConsent()==='1';try{if(ok&&!_analytics)_analytics=firebase.analytics();_analytics?.setAnalyticsCollectionEnabled?.(ok);}catch(e){}}
-applyConsent();
+/* Las cuentas de pruebas no cuentan: se reconocen por la huella del correo y el aparato queda marcado */
+const NOSTATS='corpus_no_stats',TEST_ACCOUNTS=['1dc724326fd4b13beb173248963a3cac74ce984d34a1f568eb6d38a3009c8ca8'];
+const noStats=()=>{try{return localStorage.getItem(NOSTATS)==='1'||document.cookie.includes(NOSTATS+'=1');}catch{return false;}};
+const canTrack=()=>getConsent()==='1'&&!noStats();
+async function skipTestAccount(email){try{
+  const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode((email||'').trim().toLowerCase()));
+  if(!TEST_ACCOUNTS.includes([...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')))return;
+  window['ga-disable-G-QQEJZRGV5B']=true;localStorage.setItem(NOSTATS,'1');
+  // la cookie vale también para la web de presentación (corpusfit.app)
+  if(location.hostname.endsWith('corpusfit.app'))document.cookie=NOSTATS+'=1;domain=corpusfit.app;path=/;max-age=63072000;secure;samesite=lax';
+  applyConsent();
+}catch(e){}}
+function applyConsent(){const ok=canTrack();try{if(ok&&!_analytics)_analytics=firebase.analytics();_analytics?.setAnalyticsCollectionEnabled?.(ok);}catch(e){}}
 function setConsent(v){try{localStorage.setItem(CK,v);}catch{}applyConsent();document.getElementById('consent').hidden=true;}
-function logEv(name,params={}){try{if(getConsent()==='1')_analytics?.logEvent(name,params);}catch(e){}}
+applyConsent();
+function logEv(name,params={}){try{if(canTrack())_analytics?.logEvent(name,params);}catch(e){}}
 document.getElementById('consent').hidden=getConsent()!==null;
 document.querySelectorAll('#consent [data-ok]').forEach(b=>b.addEventListener('click',()=>setConsent(b.dataset.ok)));
 document.addEventListener('click',e=>{if(e.target.closest?.('#ck-open')){e.preventDefault();document.getElementById('consent').hidden=false;}});
@@ -1331,6 +1345,7 @@ function boot(){
       const name=getUser()||user.displayName||user.email.split('@')[0];
       if(!getUser()){_noSync=true;S.set('gym_user',name);_noSync=false;}
       document.getElementById('app').hidden=false;
+      await skipTestAccount(user.email);
       logEv('app_open',{method:user.providerData?.[0]?.providerId||'unknown'});
       launchApp(name);
     }else{
@@ -2047,12 +2062,13 @@ function renderCalendar(sessions){
   for(let d=1;d<=daysInMonth;d++){
     const ds=`${_calY}-${String(_calM+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
     const isToday=ds===todayStr,hasSess=sessDates.has(ds),isFuture=ds>todayStr;
-    cells+=`<div class="cal-day${isToday?' today':''}${hasSess?' has-sess':''}${isFuture?' future':''}"${hasSess&&!isFuture?` data-cd="${ds}"`:''}><span>${d}</span>${hasSess&&!isFuture?`<div class="cal-c">C</div>`:''}</div>`;
+    cells+=`<div class="cal-day${isToday?' today':''}${hasSess?' has-sess':''}${isFuture?' future':''}"${hasSess&&!isFuture?` data-cd="${ds}"`:ds<todayStr?` data-add="${ds}"`:''}><span>${d}</span>${hasSess&&!isFuture?`<div class="cal-c">C</div>`:''}</div>`;
   }
   const calEl=document.getElementById('hist-cal');
   calEl.innerHTML=`<div class="cal-wrap"><div class="cal-nav"><button class="cal-nav-btn" id="cal-prev">‹</button><span class="cal-month">${MONTHS[_calM]} ${_calY}</span><button class="cal-nav-btn" id="cal-next">›</button></div><div class="cal-grid">${DOWS.map(d=>`<div class="cal-dow">${d}</div>`).join('')}${cells}</div></div>`;
   document.getElementById('cal-prev').onclick=()=>{_calM--;if(_calM<0){_calM=11;_calY--;}renderCalendar(getSess());};
   document.getElementById('cal-next').onclick=()=>{_calM++;if(_calM>11){_calM=0;_calY++;}renderCalendar(getSess());};
+  calEl.querySelectorAll('[data-add]').forEach(el=>el.addEventListener('click',()=>openAddPast(el.dataset.add)));
   calEl.querySelectorAll('[data-cd]').forEach(el=>el.addEventListener('click',()=>{
     const list=getSess().filter(s=>s.date===el.dataset.cd);
     if(!list.length)return;
@@ -2088,11 +2104,13 @@ function viewSession(id){
   document.getElementById('mc-x').onclick=closeModal;
 }
 
-document.getElementById('btn-add-past').addEventListener('click',()=>{
+/* Se abre desde «+ Añadir entreno» (fecha de hoy) o al tocar un día pasado sin entreno (ese día) */
+document.getElementById('btn-add-past').addEventListener('click',()=>openAddPast());
+function openAddPast(date=today()){
   logEv('modal_open',{modal:'add_past_session'});
   openModal(`<div class="mh"><span class="mt">Registrar entreno pasado</span><button class="ico-btn" id="mc-x">✕</button></div>
     <div class="flex fc gap16" style="padding-top:4px;">
-      <div class="fg"><label class="fl">Fecha</label><input type="date" id="past-date" max="${today()}" value="${today()}" style="width:100%;"></div>
+      <div class="fg"><label class="fl">Fecha</label><input type="date" id="past-date" max="${today()}" value="${date}" style="width:100%;"></div>
       <button class="btn btn-p btn-full" id="btn-past-go">Continuar →</button>
     </div>`);
   document.getElementById('mc-x').onclick=closeModal;
@@ -2105,7 +2123,7 @@ document.getElementById('btn-add-past').addEventListener('click',()=>{
     switchTab('session');
     toast('Entreno del '+fmtDate(d).replace(/^\w/,c=>c.toUpperCase()));if(getVibrate())navigator.vibrate?.([20,10,20]);
   };
-});
+}
 
 /* ═══ 13. PROGRESO ═══ */
 let chW=null,ch1=null,_rtCharts=[];
