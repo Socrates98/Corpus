@@ -928,6 +928,35 @@ const DEFAULT_EX=[
   {id:'e128',name:'Burpees',group:'Cardio',material:'Peso corporal',videoUrl:'',alternatives:['HIIT','Mountain climbers']},
   {id:'e129',name:'Cuerdas de batida',group:'Cardio',material:'Peso corporal',videoUrl:'',alternatives:['HIIT','Saltar a la comba']},
   {id:'e130',name:'Lanzamiento de balón medicinal',group:'Cardio',material:'Peso corporal',videoUrl:'',alternatives:['HIIT']},
+  /* ── MÁS EJERCICIOS ── */
+  {id:'e131',name:'Curl de bíceps con mancuernas',group:'Bíceps',material:'Mancuernas',videoUrl:'',alternatives:['Curl con mancuernas alterno','Curl de bíceps con barra','Curl martillo']},
+  {id:'e132',name:'Curl inclinado con mancuernas',group:'Bíceps',material:'Mancuernas',videoUrl:'',alternatives:['Curl de bíceps con mancuernas','Curl concentrado']},
+  {id:'e133',name:'Curl con barra Z',group:'Bíceps',material:'Barra',videoUrl:'',alternatives:['Curl de bíceps con barra','Curl en banco scott']},
+  {id:'e134',name:'Curl Zottman',group:'Bíceps',material:'Mancuernas',videoUrl:'',alternatives:['Curl martillo','Curl inverso']},
+  {id:'e136',name:'Extensión de tríceps con cuerda en polea',group:'Tríceps',material:'Polea',videoUrl:'',alternatives:['Extensión de tríceps en polea','Patada de tríceps en polea']},
+  {id:'e138',name:'Fondos en máquina',group:'Tríceps',material:'Máquina',videoUrl:'',alternatives:['Fondos en paralelas','Fondos en banco']},
+  {id:'e139',name:'Contractora (Pec Deck)',group:'Pecho',material:'Máquina',videoUrl:'',alternatives:['Aperturas con mancuernas','Cruce de poleas']},
+  {id:'e141',name:'Aperturas inclinadas con mancuernas',group:'Pecho',material:'Mancuernas',videoUrl:'',alternatives:['Aperturas con mancuernas','Aperturas en polea baja']},
+  {id:'e142',name:'Dominadas supinas',group:'Espalda',material:'Peso corporal',videoUrl:'',alternatives:['Dominadas','Jalón al pecho']},
+  {id:'e143',name:'Jalón con agarre cerrado',group:'Espalda',material:'Polea',videoUrl:'',alternatives:['Jalón al pecho','Dominadas supinas']},
+  {id:'e145',name:'Remo con mancuernas inclinado',group:'Espalda',material:'Mancuernas',videoUrl:'',alternatives:['Remo con mancuerna','Remo con barra']},
+  {id:'e147',name:'Remo al mentón',group:'Hombros',material:'Barra',videoUrl:'',alternatives:['Elevaciones laterales','Encogimientos de trapecios']},
+  {id:'e148',name:'Pájaro en máquina',group:'Hombros',material:'Máquina',videoUrl:'',alternatives:['Pájaro / Elevaciones posteriores','Face pull']},
+  {id:'e149',name:'Elevaciones laterales en máquina',group:'Hombros',material:'Máquina',videoUrl:'',alternatives:['Elevaciones laterales','Elevaciones laterales en polea']},
+  {id:'e151',name:'Sentadilla en multipower',group:'Piernas',material:'Máquina',videoUrl:'',alternatives:['Sentadilla','Sentadilla hack']},
+  {id:'e152',name:'Sentadilla con mancuernas',group:'Piernas',material:'Mancuernas',videoUrl:'',alternatives:['Sentadilla goblet','Sentadilla']},
+  {id:'e153',name:'Zancadas caminando',group:'Piernas',material:'Mancuernas',videoUrl:'',alternatives:['Zancadas','Zancadas con mancuernas']},
+  {id:'e154',name:'Curl femoral sentado',group:'Piernas',material:'Máquina',videoUrl:'',alternatives:['Curl femoral tumbado','Curl femoral de pie']},
+  {id:'e155',name:'Aducción de cadera',group:'Piernas',material:'Máquina',videoUrl:'',alternatives:['Sentadilla sumo']},
+  {id:'e156',name:'Elevación de talones en prensa',group:'Gemelos',material:'Máquina',videoUrl:'',alternatives:['Elevación de gemelos de pie']},
+  {id:'e157',name:'Hip thrust en máquina',group:'Glúteos',material:'Máquina',videoUrl:'',alternatives:['Hip thrust','Puente de glúteo']},
+  {id:'e158',name:'Patada de glúteo en máquina',group:'Glúteos',material:'Máquina',videoUrl:'',alternatives:['Patada de glúteo en polea']},
+  {id:'e159',name:'Elevación de rodillas colgado',group:'Abdominales',material:'Peso corporal',videoUrl:'',alternatives:['Elevación de piernas']},
+  {id:'e160',name:'Giro ruso',group:'Abdominales',material:'Peso corporal',videoUrl:'',alternatives:['Rotación con polea','Crunch abdominal']},
+  {id:'e161',name:'Crunch inverso',group:'Abdominales',material:'Peso corporal',videoUrl:'',alternatives:['Elevación de piernas','Crunch abdominal']},
+  {id:'e162',name:'Caminar',group:'Cardio',material:'Otro',videoUrl:'',alternatives:['Cinta de correr']},
+  {id:'e163',name:'Correr al aire libre',group:'Cardio',material:'Otro',videoUrl:'',alternatives:['Cinta de correr']},
+  {id:'e164',name:'Natación',group:'Cardio',material:'Otro',videoUrl:'',alternatives:['Remo ergómetro']},
 ];
 
 /* ═══ 1b. FIREBASE INIT ═══ */
@@ -1731,12 +1760,12 @@ function renderSession(){
   let _draftTimer=null;function _debounceDraft(){clearTimeout(_draftTimer);_draftTimer=setTimeout(saveSessDraft,800);}
   container.querySelectorAll('input[data-f]').forEach(inp=>{const h=e=>{const xi=+e.target.dataset.xi,si=+e.target.dataset.si,f=e.target.dataset.f;const v=e.target.value;activeSession.exercises[xi].sets[si][f]=f==='rir'?(v===''?null:parseInt(v)):parseFloat(v)||0;if(f!=='rir'&&e.type==='input')markPR(xi,si);_debounceDraft();};inp.addEventListener('input',h);inp.addEventListener('change',h);inp.addEventListener('focus',e=>{const td=e.target.closest('td');const colIdx=td?[...td.parentElement.children].indexOf(td):-1;const tbl=e.target.closest('table');if(tbl&&colIdx>=0)tbl.querySelectorAll('thead th').forEach((th,i)=>th.classList.toggle('col-active',i===colIdx));const len=e.target.value.length;setTimeout(()=>{try{e.target.setSelectionRange(len,len);}catch(_){}},0);});inp.addEventListener('blur',e=>{const xi=+e.target.dataset.xi,si=+e.target.dataset.si;flashRow(xi,si);const tbl=e.target.closest('table');if(tbl)tbl.querySelectorAll('thead th').forEach(th=>th.classList.remove('col-active'));});});
   container.querySelectorAll('.step-btn[data-f]').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();const xi=+btn.dataset.xi,si=+btn.dataset.si,f=btn.dataset.f,delta=+btn.dataset.delta;const cur=f==='rir'?(activeSession.exercises[xi].sets[si].rir??0):(activeSession.exercises[xi].sets[si][f]||0);let v=Math.max(0,cur+delta);if(f==='rir')v=Math.min(10,v);else v=Math.min(999,v);if(f==='rir')activeSession.exercises[xi].sets[si].rir=v;else activeSession.exercises[xi].sets[si][f]=v;const inp=btn.closest('div').querySelector('input');if(inp)inp.value=v;if(getVibrate())navigator.vibrate?.(6);if(f!=='rir')markPR(xi,si);flashRow(xi,si);_debounceDraft?.();}));
-  container.querySelectorAll('[data-aset]').forEach(btn=>btn.addEventListener('click',e=>{const xi=+e.target.dataset.aset;activeSession.exercises[xi].sets.push({weight:0,reps:0,rir:null,notes:''});renderSession();}));
-  container.querySelectorAll('[data-rpt]').forEach(btn=>btn.addEventListener('click',e=>{const[xi,si]=e.target.dataset.rpt.split('-').map(Number);const{pr,prSeen,...copy}=activeSession.exercises[xi].sets[si];activeSession.exercises[xi].sets.push(copy);renderSession();}));
+  container.querySelectorAll('[data-aset]').forEach(btn=>btn.addEventListener('click',e=>{const xi=+e.currentTarget.dataset.aset;activeSession.exercises[xi].sets.push({weight:0,reps:0,rir:null,notes:''});renderSession();}));
+  container.querySelectorAll('[data-rpt]').forEach(btn=>btn.addEventListener('click',e=>{const[xi,si]=e.currentTarget.dataset.rpt.split('-').map(Number);const{pr,prSeen,...copy}=activeSession.exercises[xi].sets[si];activeSession.exercises[xi].sets.push(copy);renderSession();}));
   container.querySelectorAll('[data-rest-btn]').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();showRestBar();}));
-  container.querySelectorAll('[data-dset]').forEach(btn=>btn.addEventListener('click',e=>{const[xi,si]=e.target.dataset.dset.split('-').map(Number);const ex=activeSession.exercises[xi];if(ex.sets.length===1){confirmAction(`¿Eliminar «${ex.exerciseName}»?`,()=>{activeSession.exercises.splice(xi,1);if(activeExIdx>=xi&&activeExIdx>0)activeExIdx--;activeExIdx=Math.min(activeExIdx,Math.max(0,activeSession.exercises.length-1));renderSession();},{label:'Eliminar',body:'Es la única serie, se quitará el ejercicio del entreno.'});return;}ex.sets.splice(si,1);renderSession();}));
-  container.querySelectorAll('[data-dex]').forEach(btn=>btn.addEventListener('click',e=>{const xi=+e.target.dataset.dex;const name=activeSession.exercises[xi]?.exerciseName||'este ejercicio';confirmAction(`¿Quitar «${name}» del entreno?`,()=>{activeSession.exercises.splice(xi,1);if(activeExIdx>=xi&&activeExIdx>0)activeExIdx--;activeExIdx=Math.min(activeExIdx,Math.max(0,activeSession.exercises.length-1));renderSession();},{label:'Quitar ejercicio'});}));
-  container.querySelectorAll('[data-nw]').forEach(btn=>btn.addEventListener('click',e=>{const xi=+e.target.dataset.nw;activeSession.exercises[xi].noWeight=!activeSession.exercises[xi].noWeight;if(activeSession.exercises[xi].noWeight)activeSession.exercises[xi].sets.forEach(s=>s.weight=0);renderSession();}));
+  container.querySelectorAll('[data-dset]').forEach(btn=>btn.addEventListener('click',e=>{const[xi,si]=e.currentTarget.dataset.dset.split('-').map(Number);const ex=activeSession.exercises[xi];if(ex.sets.length===1){confirmAction(`¿Eliminar «${ex.exerciseName}»?`,()=>{activeSession.exercises.splice(xi,1);if(activeExIdx>=xi&&activeExIdx>0)activeExIdx--;activeExIdx=Math.min(activeExIdx,Math.max(0,activeSession.exercises.length-1));renderSession();},{label:'Eliminar',body:'Es la única serie, se quitará el ejercicio del entreno.'});return;}ex.sets.splice(si,1);renderSession();}));
+  container.querySelectorAll('[data-dex]').forEach(btn=>btn.addEventListener('click',e=>{const xi=+e.currentTarget.dataset.dex;const name=activeSession.exercises[xi]?.exerciseName||'este ejercicio';confirmAction(`¿Quitar «${name}» del entreno?`,()=>{activeSession.exercises.splice(xi,1);if(activeExIdx>=xi&&activeExIdx>0)activeExIdx--;activeExIdx=Math.min(activeExIdx,Math.max(0,activeSession.exercises.length-1));renderSession();},{label:'Quitar ejercicio'});}));
+  container.querySelectorAll('[data-nw]').forEach(btn=>btn.addEventListener('click',e=>{const xi=+e.currentTarget.dataset.nw;activeSession.exercises[xi].noWeight=!activeSession.exercises[xi].noWeight;if(activeSession.exercises[xi].noWeight)activeSession.exercises[xi].sets.forEach(s=>s.weight=0);renderSession();}));
   container.querySelectorAll('[data-info-pc]').forEach(btn=>btn.addEventListener('click',()=>{
     openModal(`<div class="mh"><span class="mt">PC — Peso Corporal</span><button class="ico-btn" id="mc-x">✕</button></div>
       <div class="flex fc gap16" style="padding-top:4px;">
@@ -1749,7 +1778,7 @@ function renderSession(){
       </div>`);
     document.getElementById('mc-x').onclick=closeModal;
   }));
-  container.querySelectorAll('[data-sub]').forEach(btn=>btn.addEventListener('click',e=>showSubModal(+e.target.dataset.sub)));
+  container.querySelectorAll('[data-sub]').forEach(btn=>btn.addEventListener('click',e=>showSubModal(+e.currentTarget.dataset.sub)));
   container.querySelectorAll('[id^="snotes-"]').forEach(inp=>inp.addEventListener('input',e=>{activeSession.exercises[+e.target.id.replace('snotes-','')].notes=e.target.value;}));
   container.querySelectorAll('.sex-card').forEach(card=>{const xi=+card.dataset.xi;const hdrEl=card.querySelector('.sex-hdr');if(hdrEl)hdrEl.addEventListener('click',e=>{if(!e.target.closest('button,a'))expandCard(xi,true);});});
   if(typeof Sortable!=='undefined'){
@@ -1774,7 +1803,7 @@ document.getElementById('btn-add-ex').addEventListener('click',()=>{
   document.getElementById('ae-grp').onchange=filterList;
   document.getElementById('ae-q').addEventListener('input',filterList);
   setTimeout(()=>document.getElementById('ae-q')?.focus(),80);
-  document.querySelectorAll('[data-aeid]').forEach(item=>item.addEventListener('click',()=>{const ex=getExById(item.dataset.aeid);if(!ex)return;if(activeSession.exercises.some(e=>e.exerciseId===ex.id||e.exerciseName.toLowerCase()===ex.name.toLowerCase())){toast(`"${ex.name}" ya está en el entreno`,'err');return;}const isCardio=ex.group==='Cardio';if(!_sessStart)_sessStart=Date.now();activeSession.exercises.unshift({exerciseId:ex.id,exerciseName:ex.name,sets:isCardio?[{time:0,notes:''}]:[{weight:0,reps:0,notes:''}],isSub:false,origId:null,notes:''});activeExIdx=0;closeModal();renderSession();document.getElementById('sess-list').scrollTop=0;toast(`${ex.name} añadido`,'ok');logEv('exercise_added',{name:pubName(ex.name),group:ex.group});}));
+  document.querySelectorAll('[data-aeid]').forEach(item=>item.addEventListener('click',()=>{const ex=getExById(item.dataset.aeid);if(!ex)return;if(activeSession.exercises.some(e=>e.exerciseId===ex.id||e.exerciseName.toLowerCase()===ex.name.toLowerCase())){toast(`"${ex.name}" ya está en el entreno`,'err');return;}const isCardio=ex.group==='Cardio';if(!_sessStart)_sessStart=Date.now();activeSession.exercises.push({exerciseId:ex.id,exerciseName:ex.name,sets:isCardio?[{time:0,notes:''}]:[{weight:0,reps:0,notes:''}],isSub:false,origId:null,notes:''});activeExIdx=activeSession.exercises.length-1;closeModal();renderSession();requestAnimationFrame(()=>{const l=document.getElementById('sess-list');l.scrollTop=l.scrollHeight;});toast(`${ex.name} añadido`,'ok');logEv('exercise_added',{name:pubName(ex.name),group:ex.group});}));
 });
 function showSubModal(xi){
   logEv('modal_open',{modal:'substitute_exercise'});
