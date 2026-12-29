@@ -1002,7 +1002,9 @@ const getUser=()=>S.get('gym_user','');
 const setUser=n=>{S.set('gym_user',n);if(!_noSync)schedSync();};
 const getEx=()=>S.get('gym_exercises',null);
 const setEx=ex=>{S.set('gym_exercises',ex);if(!_noSync)schedSync();};
-const getSess=()=>S.get('gym_sessions',[]);
+/* Siempre por fecha del entreno (el más reciente primero), no por el orden en que se apuntó: historial, gráficas y PDF dependen de ello */
+const byDate=(a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id));
+const getSess=()=>S.get('gym_sessions',[]).filter(Boolean).sort(byDate);
 const setSess=list=>{const before=getSess();S.set('gym_sessions',list);if(!_noSync)syncSessChanges(before,list);};
 const getRoutines=()=>S.get('gym_routines',[]);
 const setRoutines=r=>{S.set('gym_routines',r);if(!_noSync)schedSync();};
@@ -1062,7 +1064,7 @@ async function loadSessions(userId,legacy){
   // sin datos frescos manda el móvil: la lista antigua puede traer entrenos ya borrados
   const old=snap.metadata?.fromCache&&getSess().length?[]:legacy;
   [...old,...getSess()].forEach(x=>{if(x?.id&&!dead.has(x.id)&&!all.has(x.id)){all.set(x.id,x);missing.push(x);}});
-  S.set('gym_sessions',[...all.values()].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id))));
+  S.set('gym_sessions',[...all.values()].sort(byDate));
   // solo se sube con datos frescos del servidor: con la caché podríamos pisar un borrado de otro móvil
   if(!snap.metadata?.fromCache){
     const marks=pending.filter(id=>!cloud.get(id)?.deleted).map(id=>({id,deleted:true}));
