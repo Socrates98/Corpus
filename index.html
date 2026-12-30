@@ -56,6 +56,17 @@ body{
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--bg);}
 body::after{content:"";position:fixed;inset:auto 0 0;height:env(safe-area-inset-bottom,0px);z-index:60;background:var(--s1);}
 
+/* ══ AVISO DE MUDANZA (solo en la dirección antigua de GitHub) ══ */
+#moved{flex-shrink:0;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;background:var(--s2);border-bottom:2px solid var(--a);padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;font-size:.82rem;line-height:1.45;}
+#moved a{text-decoration:none;min-height:40px;display:inline-flex;align-items:center;justify-content:center;width:100%;max-width:320px;}
+body.moved{display:flex;flex-direction:column;}
+body.moved #app,body.moved #auth-s{flex:1;height:auto;min-height:0;}
+body.moved .phdr{padding-top:12px;}
+body.moved #auth-s{padding-top:24px;}
+/* con el teclado abierto se esconde y manda la altura que pone el teclado */
+body.moved.kb #moved{display:none;}
+body.moved.kb #app,body.moved.kb #auth-s{flex:none;}
+
 /* ══ WELCOME ══ */
 #ws,#auth-s{
   height:100svh;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;
@@ -396,6 +407,12 @@ button.cal-day.pick.sel{background:var(--a);color:var(--af);font-weight:700;}
   </div>
   <div id="sp-sub">Tu compañero de entrenamiento</div>
   <div id="sp-load"></div>
+</div>
+
+<!-- MUDANZA -->
+<div id="moved" hidden>
+  <div><strong>Corpus se ha mudado.</strong> Entra con la misma cuenta y tendrás tus entrenos. Si tienes el icono en la pantalla de inicio, bórralo y añade el nuevo.</div>
+  <a class="btn btn-p" href="https://app.corpusfit.app/">Ir a app.corpusfit.app →</a>
 </div>
 
 <!-- BIENVENIDA -->
@@ -2623,6 +2640,7 @@ function confirmAction(question,onYes,opts={}){
 }
 
 /* ═══ 19. BOOT ═══ */
+if(location.hostname==='socrates98.github.io'){document.getElementById('moved').hidden=false;document.body.classList.add('moved');}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});}
 // Subir modal cuando el teclado iOS cubre el contenido
 // (visualViewport handler unificado arriba en sección 18)
