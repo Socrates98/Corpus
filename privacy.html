@@ -40,7 +40,8 @@
     <p>Corpus recoge únicamente la información necesaria para que la app funcione:</p>
     <ul>
       <li><strong>Email y contraseña</strong> — para crear tu cuenta e iniciar sesión (autenticación mediante Firebase Auth).</li>
-      <li><strong>Nombre</strong> — el nombre que introduces al registrarte, solo visible para ti.</li>
+      <li><strong>Acceso con Google</strong> — si eliges «Continuar con Google», recibimos de tu cuenta de Google tu nombre, tu email y tu foto de perfil. Corpus no recibe tu contraseña de Google.</li>
+      <li><strong>Nombre</strong> — el que introduces al registrarte o el de tu cuenta de Google, solo visible para ti.</li>
       <li><strong>Datos de entrenamiento</strong> — sesiones, ejercicios, series, repeticiones, pesos y rutinas que guardas en la app.</li>
       <li><strong>Datos de uso anónimos</strong> — solo si aceptas las cookies (puedes cambiarlo en <strong>Ajustes → Cookies</strong>), mediante Firebase Analytics recogemos eventos como qué pestañas visitas o cuántas sesiones guardas, sin asociarlos a tu identidad real. No enviamos los nombres que escribes (rutinas, días o ejercicios propios).</li>
       <li><strong>Ubicación aproximada e identificadores</strong> — si aceptas las cookies, Firebase Analytics deduce la zona (país o ciudad) a partir de la dirección IP y asigna un identificador a cada instalación de la app. No usamos el GPS ni conocemos tu ubicación exacta.</li>
@@ -60,8 +61,12 @@
       <li><strong>Firebase Auth</strong> (Google) — gestión de cuentas e inicio de sesión.</li>
       <li><strong>Cloud Firestore</strong> (Google) — base de datos en la nube donde se guardan tus entrenamientos.</li>
       <li><strong>Firebase Analytics</strong> (Google) — análisis de uso anónimo.</li>
+      <li><strong>Firebase Hosting</strong> (Google) y <strong>GitHub Pages</strong> — sirven la app y la web.</li>
+      <li><strong>Google Fonts, Google (gstatic), Cloudflare (cdnjs) y jsDelivr</strong> — desde ellos se descargan las letras, los iconos y las librerías de la app.</li>
     </ul>
-    <p>Estos servicios están sujetos a la <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">política de privacidad de Google</a>.</p>
+    <p>Al conectarse, estos servidores reciben tu dirección IP y datos técnicos de tu navegador, como en cualquier página web. No les enviamos tus entrenamientos, salvo lo que se guarda en Cloud Firestore.</p>
+    <p>El botón de vídeo de un ejercicio abre YouTube (u otro enlace que hayas guardado), que tiene su propia política. La búsqueda en YouTube incluye el nombre del ejercicio.</p>
+    <p>Los servicios de Google están sujetos a su <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">política de privacidad</a>; GitHub, Cloudflare y jsDelivr tienen las suyas.</p>
 
     <h2>4. Almacenamiento y seguridad</h2>
     <p>Tus datos se almacenan de forma segura en servidores de Google Cloud (Firestore). El acceso está protegido por autenticación: solo tú puedes ver tus propios datos.</p>
